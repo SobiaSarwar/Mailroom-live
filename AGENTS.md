@@ -43,7 +43,7 @@ Step 0: the base project. There are no features yet.
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **13.7**.
+- I have completed lessons up to **13.8**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
@@ -58,6 +58,8 @@ Step 0: the base project. There are no features yet.
 ## Rules
 
 - Use uv to run Python and to add dependencies.
+- Behaviors first: I give the expected answers, you write them as checks, show
+  them failing, then write the code.
 - Never send real emails.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.
