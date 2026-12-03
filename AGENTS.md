@@ -1,0 +1,63 @@
+# Mailroom-live
+
+## What this project is
+
+Mailroom is a small Python tool for a newsletter. We build it step by step to
+learn programming fundamentals. When it is finished it will:
+
+- count the newsletter's subscribers,
+- check an issue before it goes out,
+- send the issue to a practice mail server on this computer.
+
+No real emails are ever sent. All names and data are made up.
+
+## Where we are
+
+Step 0: the base project. There are no features yet.
+
+## The road ahead
+
+| Part | Topic |
+|---|---|
+| Base | Python project, rules file, GitHub repository |
+| A | Read files, work with dates, read errors, write tests first |
+| B | Modules, types, classes, checking data that comes in |
+| C | JSON, a web API, many requests at once, retries |
+| D | Branches, pull requests, checks and review |
+| E | Move Mailroom into the Email Studio |
+
+## How the project is built
+
+- Python 3.15.2, managed with uv.
+- `pyproject.toml`: the project's name, Python version and dependencies.
+- `.python-version`: the Python version uv uses here.
+- `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
+- `src/mailroom_live/`: the code.
+- `AGENTS.md`: this file. `CLAUDE.md` only imports it.
+
+## Commands
+
+- Run the program: `uv run mailroom-live`
+- Check the Python version: `uv run python --version`
+
+## How I learn
+
+- I am learning programming fundamentals by building this project.
+- I have completed lessons up to **13.7**.
+- Use only what I have learned. If something new is needed, stop, name it,
+  and teach me the concept before using it.
+- We use PRIMM-AI+ for each step:
+  1. **Predict**: I say what I expect before anything runs.
+  2. **Make**: I write my own prompt.
+  3. **Run**: you run it and we compare with my prediction.
+  4. **Investigate**: you ask me to predict each new piece of code, and I ask
+     what lines do.
+  5. **Modify**: I change one thing, predict again and run again.
+  6. **Check**: a fresh session checks the work without changing files.
+
+## Rules
+
+- Use uv to run Python and to add dependencies.
+- Never send real emails.
+- Never commit passwords, keys or tokens.
+- The `notes/` folder is private. Do not commit it or push it.
