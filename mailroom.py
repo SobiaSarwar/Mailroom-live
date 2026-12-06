@@ -1,6 +1,14 @@
 import sys
+from datetime import date
 
-from mailroom_live import count_consent, count_emails, count_group, read_subscribers
+from mailroom_live import (
+    count_consent,
+    count_emails,
+    count_group,
+    count_recent,
+    next_send,
+    read_subscribers,
+)
 
 
 def show_subscribers(path: str) -> None:
@@ -20,11 +28,36 @@ def show_subscribers(path: str) -> None:
     print("gave consent:", count_consent(text))
 
 
+def option(name: str) -> str | None:
+    # the word after name in sys.argv, or None if name was not typed
+    if name in sys.argv:
+        position = sys.argv.index(name)
+        if position + 1 < len(sys.argv):
+            return sys.argv[position + 1]
+    return None
+
+
+def get_run_date() -> date:
+    # only the command line reads today's date; the logic gets it passed in
+    given = option("--run-date")
+    if given is not None:
+        return date.fromisoformat(given)
+    return date.today()
+
+
 # sys.argv holds the words typed after "python": file name, command, path
-if len(sys.argv) > 1 and sys.argv[1] == "subscribers":
+if len(sys.argv) > 1 and sys.argv[1] == "subscribers" and "--since-days" in sys.argv:
+    days = int(option("--since-days"))
+    text = read_subscribers("data/subscribers.csv")
+    print("joined in the last", days, "days:", count_recent(text, get_run_date(), days))
+elif len(sys.argv) > 1 and sys.argv[1] == "subscribers":
     if len(sys.argv) > 2:
         show_subscribers(sys.argv[2])
     else:
         show_subscribers("data/subscribers.csv")
+elif len(sys.argv) > 1 and sys.argv[1] == "next-send":
+    print("next send:", next_send(get_run_date()))
 else:
     print("Usage: uv run mailroom.py subscribers [file]")
+    print("       uv run mailroom.py subscribers --since-days N [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom.py next-send [--run-date YYYY-MM-DD]")

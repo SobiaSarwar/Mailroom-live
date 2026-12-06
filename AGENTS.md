@@ -38,6 +38,9 @@ Step 0: the base project. There are no features yet.
 ## Commands
 
 - Run the program: `uv run mailroom-live`
+- Subscribers joined recently: `uv run mailroom.py subscribers --since-days 30 [--run-date YYYY-MM-DD]`
+- Next send (first Monday of next month): `uv run mailroom.py next-send [--run-date YYYY-MM-DD]`
+- Run the checks: `uv run checks.py`
 - Check the Python version: `uv run python --version`
 
 ## How I learn
@@ -60,6 +63,8 @@ Step 0: the base project. There are no features yet.
 - Use uv to run Python and to add dependencies.
 - Behaviors first: I give the expected answers, you write them as checks, show
   them failing, then write the code.
+- Never read today's date inside the logic. Pass the run date in. Only the
+  command line (`mailroom.py`) may read today's date.
 - Never send real emails.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.
