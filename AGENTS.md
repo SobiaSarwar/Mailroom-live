@@ -33,6 +33,8 @@ Step 0: the base project. There are no features yet.
 - `.python-version`: the Python version uv uses here.
 - `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
 - `src/mailroom_live/`: the code.
+- `tests/`: the checks, now written as pytest tests: one test per behavior,
+  named for the behavior it checks.
 - `AGENTS.md`: this file. `CLAUDE.md` only imports it.
 
 ## Commands
@@ -40,7 +42,7 @@ Step 0: the base project. There are no features yet.
 - Run the program: `uv run mailroom-live`
 - Subscribers joined recently: `uv run mailroom.py subscribers --since-days 30 [--run-date YYYY-MM-DD]`
 - Next send (first Monday of next month): `uv run mailroom.py next-send [--run-date YYYY-MM-DD]`
-- Run the checks: `uv run checks.py`
+- Run the tests: `uv run pytest`
 - Check the Python version: `uv run python --version`
 
 ## How I learn
@@ -61,8 +63,8 @@ Step 0: the base project. There are no features yet.
 ## Rules
 
 - Use uv to run Python and to add dependencies.
-- Behaviors first: I give the expected answers, you write them as checks, show
-  them failing, then write the code.
+- Behaviors first: I give the expected answers, you write them as pytest tests,
+  show them failing, then write the code.
 - Never read today's date inside the logic. Pass the run date in. Only the
   command line (`mailroom.py`) may read today's date.
 - When something breaks, show me the full error before changing anything.
