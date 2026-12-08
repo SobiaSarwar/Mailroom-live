@@ -1,6 +1,7 @@
 from datetime import date
 
 from mailroom_live import (
+    check_subject,
     count_consent,
     count_emails,
     count_group,
@@ -42,3 +43,43 @@ def test_next_send_is_the_first_monday_of_the_next_month():
 
 def test_next_send_after_december_is_in_january_of_the_next_year():
     assert next_send(date(2026, 12, 7)) == date(2027, 1, 4)
+
+
+def test_a_short_subject_has_no_problems():
+    text = "Subject: The Steep Club opens Monday\nPreview: Hello\n"
+    assert check_subject(text) == []
+
+
+def test_a_subject_of_50_characters_has_no_problems():
+    text = "Subject: Your Steep Club box ships on Monday with new teas.\nPreview: Hello\n"
+    assert check_subject(text) == []
+
+
+def test_a_subject_of_51_characters_is_too_long():
+    text = "Subject: Your Steep Club box ships on Monday with fresh teas\nPreview: Hello\n"
+    assert check_subject(text) == ["too long"]
+
+
+def test_an_empty_subject_is_empty():
+    text = "Subject: \nPreview: Hello\n"
+    assert check_subject(text) == ["empty"]
+
+
+def test_a_subject_of_only_spaces_is_empty():
+    text = "Subject:      \nPreview: Hello\n"
+    assert check_subject(text) == ["empty"]
+
+
+def test_no_subject_line_is_missing():
+    text = "Preview: Hello\n"
+    assert check_subject(text) == ["missing"]
+
+
+def test_a_lowercase_subject_line_is_missing():
+    text = "subject: The Steep Club opens Monday\nPreview: Hello\n"
+    assert check_subject(text) == ["missing"]
+
+
+def test_a_short_subject_with_an_emoji_has_no_problems():
+    text = "Subject: The Steep Club opens Monday 🍵\nPreview: Hello\n"
+    assert check_subject(text) == []

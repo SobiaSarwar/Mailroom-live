@@ -65,6 +65,8 @@ Step 0: the base project. There are no features yet.
 - Use uv to run Python and to add dependencies.
 - Behaviors first: I give the expected answers, you write them as pytest tests,
   show them failing, then write the code.
+- I decide the test cases and their answers. Never change an expected answer to
+  make a test pass.
 - Never read today's date inside the logic. Pass the run date in. Only the
   command line (`mailroom.py`) may read today's date.
 - When something breaks, show me the full error before changing anything.

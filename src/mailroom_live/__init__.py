@@ -54,3 +54,16 @@ def next_send(run_date: date) -> date:
         first = date(run_date.year, run_date.month + 1, 1)
     days_to_monday = (7 - first.weekday()) % 7  # Monday is weekday 0
     return first + timedelta(days=days_to_monday)
+
+
+def check_subject(issue_text: str) -> list[str]:
+    # the Subject line must be the first line of the issue
+    if not issue_text.startswith("Subject:"):
+        return ["missing"]
+    first_line = issue_text.splitlines()[0]
+    subject = first_line[len("Subject:"):].strip()  # drop spaces at both ends
+    if subject == "":
+        return ["empty"]
+    if len(subject) > 50:  # 50 characters is still fine
+        return ["too long"]
+    return []
