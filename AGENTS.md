@@ -46,7 +46,7 @@ Step 0: the base project. There are no features yet.
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **13.8**.
+- I have completed lessons up to **13.10**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
@@ -65,6 +65,7 @@ Step 0: the base project. There are no features yet.
   them failing, then write the code.
 - Never read today's date inside the logic. Pass the run date in. Only the
   command line (`mailroom.py`) may read today's date.
+- When something breaks, show me the full error before changing anything.
 - Never send real emails.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.
