@@ -32,17 +32,21 @@ Step 0: the base project. There are no features yet.
 - `pyproject.toml`: the project's name, Python version and dependencies.
 - `.python-version`: the Python version uv uses here.
 - `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
-- `src/mailroom_live/`: the code.
+- `src/mailroom/`: the code, one module per job:
+  - `subscribers.py`: subscribers and dates.
+  - `issue.py`: reads the issue file.
+  - `checks.py`: the issue rules.
+  - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
 - `AGENTS.md`: this file. `CLAUDE.md` only imports it.
 
 ## Commands
 
-- Run the program: `uv run mailroom-live`
-- Subscribers joined recently: `uv run mailroom.py subscribers --since-days 30 [--run-date YYYY-MM-DD]`
-- Next send (first Monday of next month): `uv run mailroom.py next-send [--run-date YYYY-MM-DD]`
-- Check an issue file: `uv run mailroom.py check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
+- Run the program: `uv run mailroom`
+- Subscribers joined recently: `uv run mailroom subscribers --since-days 30 [--run-date YYYY-MM-DD]`
+- Next send (first Monday of next month): `uv run mailroom next-send [--run-date YYYY-MM-DD]`
+- Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Run the tests: `uv run pytest`
 - Check the Python version: `uv run python --version`
 
@@ -69,7 +73,8 @@ Step 0: the base project. There are no features yet.
 - I decide the test cases and their answers. Never change an expected answer to
   make a test pass.
 - Never read today's date inside the logic. Pass the run date in. Only the
-  command line (`mailroom.py`) may read today's date.
+  command line (`commands.py`) may read today's date.
+- One module per job. Only the commands module prints.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.
 - Never commit passwords, keys or tokens.
