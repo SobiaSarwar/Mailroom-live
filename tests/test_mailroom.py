@@ -1,6 +1,7 @@
 from datetime import date
 
 from mailroom_live import (
+    check_issue,
     check_subject,
     count_consent,
     count_emails,
@@ -83,3 +84,76 @@ def test_a_lowercase_subject_line_is_missing():
 def test_a_short_subject_with_an_emoji_has_no_problems():
     text = "Subject: The Steep Club opens Monday 🍵\nPreview: Hello\n"
     assert check_subject(text) == []
+
+
+
+# --- check_issue: every rule, each problem with its line number ---
+
+GOOD_ISSUE = "\n".join([
+    "Subject: The Steep Club opens Monday",  # line 1
+    "Preview: Hello",  # line 2
+    "",  # line 3
+    "Hi {{first_name}},",  # line 4
+    "",  # line 5
+    "[Join The Steep Club](https://kettlebird.example/steep-club)",  # line 6
+    "",  # line 7
+    "Steep well,",  # line 8
+    "The Kettlebird Tea team",  # line 9
+    "",  # line 10
+    "You're getting this because you joined the waitlist.",  # line 11
+    "Kettlebird Tea | Unsubscribe: {{unsubscribe_url}}",  # line 12
+])
+
+
+def test_the_real_first_issue_has_no_problems():
+    with open("issues/issues.txt", encoding="utf-8") as file:
+        text = file.read()
+    assert check_issue(text) == []
+
+
+def test_a_good_issue_has_no_problems():
+    assert check_issue(GOOD_ISSUE) == []
+
+
+def test_a_preview_of_91_characters_is_one_problem():
+    preview = "Preview: " + "a" * 91
+    text = GOOD_ISSUE.replace("Preview: Hello", preview)
+    assert check_issue(text) == ["line 2: preview too long"]
+
+
+def test_a_preview_of_90_characters_has_no_problems():
+    preview = "Preview: " + "a" * 90
+    text = GOOD_ISSUE.replace("Preview: Hello", preview)
+    assert check_issue(text) == []
+
+
+def test_no_first_name_in_the_body_is_one_problem():
+    text = GOOD_ISSUE.replace("Hi {{first_name}},", "Hi there,")
+    assert check_issue(text) == ["line 1: no {{first_name}} greeting"]
+
+
+def test_two_links_is_one_problem_at_the_second_link():
+    second = "[Read more](https://kettlebird.example/more)"
+    text = GOOD_ISSUE.replace("\nSteep well,", "\n" + second + "\nSteep well,")
+    assert check_issue(text) == ["line 8: too many links"]
+
+
+def test_a_link_starting_http_still_counts_as_a_link():
+    second = "[Read more](http://kettlebird.example/more)"
+    text = GOOD_ISSUE.replace("\nSteep well,", "\n" + second + "\nSteep well,")
+    assert check_issue(text) == ["line 8: too many links"]
+
+
+def test_no_footer_and_no_greeting_are_two_problems():
+    lines = GOOD_ISSUE.splitlines()[:9]  # lines 1 to 9: no footer
+    text = "\n".join(lines).replace("Hi {{first_name}},", "Hi there,")
+    assert check_issue(text) == [
+        "line 1: no {{first_name}} greeting",
+        "line 9: footer missing",
+    ]
+
+
+def test_no_link_at_all_is_one_problem():
+    link = "[Join The Steep Club](https://kettlebird.example/steep-club)"
+    text = GOOD_ISSUE.replace(link, "Join us")
+    assert check_issue(text) == ["line 1: no link"]

@@ -42,6 +42,7 @@ Step 0: the base project. There are no features yet.
 - Run the program: `uv run mailroom-live`
 - Subscribers joined recently: `uv run mailroom.py subscribers --since-days 30 [--run-date YYYY-MM-DD]`
 - Next send (first Monday of next month): `uv run mailroom.py next-send [--run-date YYYY-MM-DD]`
+- Check an issue file: `uv run mailroom.py check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Run the tests: `uv run pytest`
 - Check the Python version: `uv run python --version`
 

@@ -5,8 +5,10 @@ from mailroom_live import (
     count_consent,
     count_emails,
     count_group,
+    check_issue,
     count_recent,
     next_send,
+    read_issue,
     read_subscribers,
 )
 
@@ -57,7 +59,16 @@ elif len(sys.argv) > 1 and sys.argv[1] == "subscribers":
         show_subscribers("data/subscribers.csv")
 elif len(sys.argv) > 1 and sys.argv[1] == "next-send":
     print("next send:", next_send(get_run_date()))
+elif len(sys.argv) > 2 and sys.argv[1] == "check":
+    problems = check_issue(read_issue(sys.argv[2]))
+    if len(problems) == 0:
+        print("OK")
+    else:
+        for problem in problems:
+            print(problem)
+        sys.exit(1)  # exit code 1 tells the shell that the check failed
 else:
     print("Usage: uv run mailroom.py subscribers [file]")
     print("       uv run mailroom.py subscribers --since-days N [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom.py check <issue file>")
     print("       uv run mailroom.py next-send [--run-date YYYY-MM-DD]")
