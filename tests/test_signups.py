@@ -19,8 +19,10 @@ def test_maria_is_accepted() -> None:
     assert signup_for("Maria").accepted is True
 
 
-def test_sara_is_accepted() -> None:
-    assert signup_for("Sara").accepted is True
+def test_sara_is_rejected_because_her_email_is_not_at_example_com() -> None:
+    sara = signup_for("Sara")
+    assert sara.accepted is False
+    assert sara.reason == "email: address is not at @example.com"
 
 
 def test_tom_is_rejected_because_he_joined_after_the_run_date() -> None:

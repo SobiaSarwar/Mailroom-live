@@ -24,6 +24,8 @@ def check_signup(line: str, run_date: date) -> Signup:
         return Signup(first_name, False, "; ".join(reasons))
     except ValueError as error:  # the wrong number of columns
         return Signup(first_name, False, str(error))
+    if not subscriber.email.endswith("@example.com"):  # our list only takes these
+        return Signup(first_name, False, "email: address is not at @example.com")
     if subscriber.joined_on > run_date:  # joining on the run date itself is fine
         return Signup(first_name, False, "joined_on: date is after the run date")
     return Signup(first_name, True, "")
