@@ -49,12 +49,13 @@ Step 0: the base project. There are no features yet.
 - Next send (first Monday of next month): `uv run mailroom next-send [--run-date YYYY-MM-DD]`
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Run the tests: `uv run pytest`
+- Check the types: `uv run pyright`
 - Check the Python version: `uv run python --version`
 
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **13.10**.
+- I have completed lessons up to **14.2**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
@@ -77,6 +78,7 @@ Step 0: the base project. There are no features yet.
   command line (`commands.py`) may read today's date.
 - Subject and preview length count what Python's `len()` counts.
 - One module per job. Only the commands module prints.
+- Every function has type hints, and pyright must be clean.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.
 - Never commit passwords, keys or tokens.

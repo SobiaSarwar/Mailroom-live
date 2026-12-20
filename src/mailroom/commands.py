@@ -47,10 +47,21 @@ def get_run_date() -> date:
     return date.today()
 
 
+def show_usage() -> None:
+    print("Usage: uv run mailroom subscribers [file]")
+    print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom check <issue file>")
+    print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
+
+
 def main() -> None:
     # sys.argv holds the words typed after "uv run": program, command, path
     if len(sys.argv) > 1 and sys.argv[1] == "subscribers" and "--since-days" in sys.argv:
-        days = int(option("--since-days"))
+        given_days = option("--since-days")
+        if given_days is None:  # no number was typed after --since-days
+            show_usage()
+            return
+        days = int(given_days)
         text = read_subscribers("data/subscribers.csv")
         print("joined in the last", days, "days:", count_recent(text, get_run_date(), days))
     elif len(sys.argv) > 1 and sys.argv[1] == "subscribers":
@@ -69,7 +80,4 @@ def main() -> None:
                 print(problem)
             sys.exit(1)  # exit code 1 tells the shell that the check failed
     else:
-        print("Usage: uv run mailroom subscribers [file]")
-        print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD]")
-        print("       uv run mailroom check <issue file>")
-        print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
+        show_usage()
