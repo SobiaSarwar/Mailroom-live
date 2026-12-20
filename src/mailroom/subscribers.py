@@ -1,15 +1,37 @@
-from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
-@dataclass
-class Subscriber:
+class Subscriber(BaseModel):
+    # Pydantic checks every value when a Subscriber is made
+    model_config = ConfigDict(str_strip_whitespace=True)  # only spaces counts as empty
+
     first_name: str
     last_name: str
-    email: str
-    group: str
+    email: EmailStr
+    group: Literal["tea-curious", "gift-buyers", "daily-drinkers"]
     joined_on: date
-    consent: str  # how they gave consent; empty means no consent
+    consent: str = Field(min_length=1)  # how they gave consent; never empty
+
+
+def parse_subscriber(line: str) -> Subscriber:
+    # one line of a subscribers file; raises ValueError if the line is not valid
+    fields = line.split(",")
+    if len(fields) != 6:
+        raise ValueError("expected 6 columns, found " + str(len(fields)))
+    group = fields[3].lower().replace(" ", "-")  # "Gift Buyers" becomes "gift-buyers"
+    return Subscriber.model_validate(
+        {
+            "first_name": fields[0],
+            "last_name": fields[1],
+            "email": fields[2],
+            "group": group,
+            "joined_on": fields[4],
+            "consent": fields[5],
+        }
+    )
 
 
 def read_subscribers(path: str) -> list[Subscriber]:
@@ -17,17 +39,7 @@ def read_subscribers(path: str) -> list[Subscriber]:
         contents: str = file.read()
     subscribers: list[Subscriber] = []
     for line in contents.splitlines()[1:]:  # [1:] skips the header
-        fields = line.split(",")
-        subscribers.append(
-            Subscriber(
-                first_name=fields[0],
-                last_name=fields[1],
-                email=fields[2],
-                group=fields[3],
-                joined_on=date.fromisoformat(fields[4]),
-                consent=fields[5],
-            )
-        )
+        subscribers.append(parse_subscriber(line))
     return subscribers
 
 

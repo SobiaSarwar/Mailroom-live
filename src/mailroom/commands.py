@@ -4,6 +4,7 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
 from mailroom.send_date import next_send
+from mailroom.signups import check_signups
 from mailroom.subscribers import (
     count_consent,
     count_emails,
@@ -29,6 +30,14 @@ def show_subscribers(path: str) -> None:
     print("gave consent:", count_consent(subscribers))
 
 
+def show_import(path: str) -> None:
+    for signup in check_signups(path):
+        if signup.accepted:
+            print("accepted", signup.first_name)
+        else:
+            print("rejected", signup.first_name + ":", signup.reason)
+
+
 def option(name: str) -> str | None:
     # the word after name in sys.argv, or None if name was not typed
     if name in sys.argv:
@@ -49,6 +58,7 @@ def get_run_date() -> date:
 def show_usage() -> None:
     print("Usage: uv run mailroom subscribers [file]")
     print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom import <signups file>")
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
 
@@ -70,6 +80,8 @@ def main() -> None:
             show_subscribers("data/subscribers.csv")
     elif len(sys.argv) > 1 and sys.argv[1] == "next-send":
         print("next send:", next_send(get_run_date()))
+    elif len(sys.argv) > 2 and sys.argv[1] == "import":
+        show_import(sys.argv[2])
     elif len(sys.argv) > 2 and sys.argv[1] == "check":
         problems = check_issue(read_issue(sys.argv[2]))
         if len(problems) == 0:

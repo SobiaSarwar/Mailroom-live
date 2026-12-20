@@ -14,8 +14,8 @@ No real emails are ever sent. All names and data are made up.
 ## Where we are
 
 Part B: Mailroom is a package with one module per job, with type hints and
-pyright. It can count subscribers, work out the next send date and check an
-issue. It cannot send yet.
+pyright. It can count subscribers, check new signups, work out the next send
+date and check an issue. It cannot send yet.
 
 ## The road ahead
 
@@ -35,7 +35,8 @@ issue. It cannot send yet.
 - `.python-version`: the Python version uv uses here.
 - `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
 - `src/mailroom/`: the code, one module per job:
-  - `subscribers.py`: the `Subscriber` dataclass; reads and counts subscribers.
+  - `subscribers.py`: the `Subscriber` Pydantic model; reads and counts subscribers.
+  - `signups.py`: checks each row of a new signups file.
   - `send_date.py`: works out the next send date.
   - `issue.py`: the `Issue` class; reads the issue file.
   - `checks.py`: the issue rules.
@@ -49,6 +50,7 @@ issue. It cannot send yet.
 - Run the program: `uv run mailroom`
 - Subscribers joined recently: `uv run mailroom subscribers --since-days 30 [--run-date YYYY-MM-DD]`
 - Next send (first Monday of next month): `uv run mailroom next-send [--run-date YYYY-MM-DD]`
+- Check new signups: `uv run mailroom import <file>` (prints each row as accepted or rejected, with the reason; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Run the tests: `uv run pytest`
 - Check the types: `uv run pyright`
@@ -81,6 +83,7 @@ issue. It cannot send yet.
 - Subject and preview length count what Python's `len()` counts.
 - One module per job. Only the commands module prints.
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.
+- Data from outside goes through the model before any code uses it.
 - Every function has type hints, and pyright must be clean.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.
