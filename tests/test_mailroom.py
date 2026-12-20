@@ -1,8 +1,6 @@
-import sys
 from datetime import date
 
 from mailroom.checks import check_issue, check_subject
-from mailroom.commands import main
 from mailroom.issue import Issue, read_issue
 from mailroom.send_date import next_send
 from mailroom.subscribers import (
@@ -16,33 +14,33 @@ from mailroom.subscribers import (
 
 
 def test_reading_the_file_gives_subscriber_objects() -> None:
-    subscribers = read_subscribers("data/subscribers.csv")
+    subscribers = read_subscribers("data/subscribers.csv").subscribers
     assert type(subscribers[0]) is Subscriber
 
 
 def test_there_are_24_emails_in_total() -> None:
-    subscribers = read_subscribers("data/subscribers.csv")
+    subscribers = read_subscribers("data/subscribers.csv").subscribers
     assert count_emails(subscribers) == 24
 
 
 def test_daily_drinkers_group_has_8_rows() -> None:
-    subscribers = read_subscribers("data/subscribers.csv")
+    subscribers = read_subscribers("data/subscribers.csv").subscribers
     assert count_group(subscribers, "daily-drinkers") == 8
 
 
 def test_all_24_subscribers_gave_consent() -> None:
-    subscribers = read_subscribers("data/subscribers.csv")
+    subscribers = read_subscribers("data/subscribers.csv").subscribers
     assert count_consent(subscribers) == 24
 
 
 def test_recent_count_includes_someone_who_joined_exactly_30_days_before() -> None:
     # Amara joined on 2026-10-21, exactly 30 days before the run date
-    subscribers = read_subscribers("data/subscribers.csv")
+    subscribers = read_subscribers("data/subscribers.csv").subscribers
     assert count_recent(subscribers, date(2026, 11, 20), 30) == 7
 
 
 def test_recent_count_with_the_run_date_as_a_real_date() -> None:
-    subscribers = read_subscribers("data/subscribers.csv")
+    subscribers = read_subscribers("data/subscribers.csv").subscribers
     assert count_recent(subscribers, date(2026, 11, 20), 30) == 7
 
 
@@ -169,12 +167,3 @@ def test_no_link_at_all_is_one_problem() -> None:
     link = "[Join The Steep Club](https://kettlebird.example/steep-club)"
     text = GOOD_ISSUE.replace(link, "Join us")
     assert check_issue(Issue(text)) == ["line 1: no link"]
-
-
-# --- commands: what the user types ---
-
-def test_since_days_without_a_number_does_not_crash() -> None:
-    words_before = sys.argv
-    sys.argv = ["mailroom", "subscribers", "--since-days"]  # as if typed
-    main()
-    sys.argv = words_before

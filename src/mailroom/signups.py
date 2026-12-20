@@ -1,40 +1,31 @@
-from dataclasses import dataclass
 from datetime import date
 
-from pydantic import ValidationError
-
-from mailroom.subscribers import parse_subscriber
+from mailroom.subscribers import Problem, ReadResult, check_row, read_lines
 
 
-@dataclass
-class Signup:
-    first_name: str
-    accepted: bool
-    reason: str  # why the row was rejected; empty if it was accepted
+def check_signup(line: str, row: int, run_date: date) -> ReadResult:
+    # the model's checks first, then two rules that are only for new signups
+    result = check_row(line, row)
+    for subscriber in result.subscribers:  # empty if the model found a problem
+        if not subscriber.email.endswith("@example.com"):  # our list only takes these
+            result.problems.append(Problem(row, "email", "address is not at @example.com"))
+        if subscriber.joined_on > run_date:  # joining on the run date itself is fine
+            result.problems.append(Problem(row, "joined_on", "date is after the run date"))
+    if len(result.problems) > 0:
+        return ReadResult([], result.problems)
+    return result
 
 
-def check_signup(line: str, run_date: date) -> Signup:
-    first_name = line.split(",")[0]  # only to say which row this is
-    try:
-        subscriber = parse_subscriber(line)
-    except ValidationError as error:  # the model found one or more bad values
-        reasons: list[str] = []
-        for problem in error.errors():
-            reasons.append(str(problem["loc"][0]) + ": " + problem["msg"])
-        return Signup(first_name, False, "; ".join(reasons))
-    except ValueError as error:  # the wrong number of columns
-        return Signup(first_name, False, str(error))
-    if not subscriber.email.endswith("@example.com"):  # our list only takes these
-        return Signup(first_name, False, "email: address is not at @example.com")
-    if subscriber.joined_on > run_date:  # joining on the run date itself is fine
-        return Signup(first_name, False, "joined_on: date is after the run date")
-    return Signup(first_name, True, "")
-
-
-def check_signups(path: str, run_date: date) -> list[Signup]:
-    with open(path) as file:
-        contents: str = file.read()
-    signups: list[Signup] = []
-    for line in contents.splitlines()[1:]:  # [1:] skips the header
-        signups.append(check_signup(line, run_date))
-    return signups
+def read_signups(path: str, run_date: date, strict: bool = False) -> ReadResult:
+    # strict stops at the first problem; otherwise every row is read
+    result = ReadResult([], [])
+    row = 1  # the header is row 1
+    for line in read_lines(path):
+        row = row + 1
+        checked = check_signup(line, row, run_date)
+        result.subscribers = result.subscribers + checked.subscribers
+        result.problems = result.problems + checked.problems
+        if strict and len(result.problems) > 0:
+            result.problems = result.problems[:1]  # one row can have several
+            return result
+    return result

@@ -35,7 +35,8 @@ date and check an issue. It cannot send yet.
 - `.python-version`: the Python version uv uses here.
 - `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
 - `src/mailroom/`: the code, one module per job:
-  - `subscribers.py`: the `Subscriber` Pydantic model; reads and counts subscribers.
+  - `subscribers.py`: the `Subscriber` Pydantic model; reads and counts
+    subscribers. Reading returns the good ones and every `Problem` (row, field, message).
   - `signups.py`: checks each row of a new signups file.
   - `send_date.py`: works out the next send date.
   - `issue.py`: the `Issue` class; reads the issue file.
@@ -50,8 +51,10 @@ date and check an issue. It cannot send yet.
 - Run the program: `uv run mailroom`
 - Subscribers joined recently: `uv run mailroom subscribers --since-days 30 [--run-date YYYY-MM-DD]`
 - Next send (first Monday of next month): `uv run mailroom next-send [--run-date YYYY-MM-DD]`
-- Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each row as accepted or rejected, with the reason; saves nothing)
+- Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each accepted name, then every problem with its row and field; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
+- Add `--strict` to `subscribers` or `import` to stop at the first problem.
+- Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`
 - Check the types: `uv run pyright`
 - Check the Python version: `uv run python --version`
@@ -84,6 +87,8 @@ date and check an issue. It cannot send yet.
 - One module per job. Only the commands module prints.
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.
 - Data from outside goes through the model before any code uses it.
+- Report every problem with its row.
+- No traceback for a user's mistake.
 - Every function has type hints, and pyright must be clean.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.

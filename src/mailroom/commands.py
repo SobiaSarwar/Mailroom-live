@@ -4,8 +4,11 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
 from mailroom.send_date import next_send
-from mailroom.signups import check_signups
+from mailroom.signups import read_signups
 from mailroom.subscribers import (
+    Problem,
+    ReadResult,
+    Subscriber,
     count_consent,
     count_emails,
     count_group,
@@ -14,8 +17,35 @@ from mailroom.subscribers import (
 )
 
 
-def show_subscribers(path: str) -> None:
-    subscribers = read_subscribers(path)
+def load_subscribers(path: str, strict: bool) -> ReadResult:
+    try:
+        return read_subscribers(path, strict)
+    except UnicodeDecodeError:  # also a ValueError, so main() must get it first
+        raise
+    except ValueError as error:  # the wrong columns
+        print(error)
+        sys.exit(2)
+
+
+def load_signups(path: str, run_date: date, strict: bool) -> ReadResult:
+    try:
+        return read_signups(path, run_date, strict)
+    except UnicodeDecodeError:  # also a ValueError, so main() must get it first
+        raise
+    except ValueError as error:  # the wrong columns
+        print(error)
+        sys.exit(2)
+
+
+def show_problems(problems: list[Problem]) -> None:
+    # prints every problem; exit code 1 tells the shell that some data is bad
+    for problem in problems:
+        print("row " + str(problem.row) + ", " + problem.field + ": " + problem.message)
+    if len(problems) > 0:
+        sys.exit(1)
+
+
+def show_subscribers(subscribers: list[Subscriber]) -> None:
     print("subscribers:", count_emails(subscribers))
 
     groups: list[str] = []  # each group name, once
@@ -28,14 +58,6 @@ def show_subscribers(path: str) -> None:
         print(group, count_group(subscribers, group))
 
     print("gave consent:", count_consent(subscribers))
-
-
-def show_import(path: str, run_date: date) -> None:
-    for signup in check_signups(path, run_date):
-        if signup.accepted:
-            print("accepted", signup.first_name)
-        else:
-            print("rejected", signup.first_name + ":", signup.reason)
 
 
 def option(name: str) -> str | None:
@@ -51,39 +73,60 @@ def get_run_date() -> date:
     # only the command line reads today's date; the logic gets it passed in
     given = option("--run-date")
     if given is not None:
-        return date.fromisoformat(given)
+        try:
+            return date.fromisoformat(given)
+        except ValueError:  # not a date
+            print("The run date must look like 2026-12-20, not " + given + ".")
+            sys.exit(2)
+    if "--run-date" in sys.argv:  # typed, but with nothing after it
+        print("--run-date needs a date, like 2026-12-20.")
+        sys.exit(2)
     return date.today()
 
 
 def show_usage() -> None:
-    print("Usage: uv run mailroom subscribers [file]")
-    print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD]")
-    print("       uv run mailroom import <signups file> [--run-date YYYY-MM-DD]")
+    print("Usage: uv run mailroom subscribers [file] [--strict]")
+    print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD] [--strict]")
+    print("       uv run mailroom import <signups file> [--run-date YYYY-MM-DD] [--strict]")
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
 
 
-def main() -> None:
-    # sys.argv holds the words typed after "uv run": program, command, path
-    if len(sys.argv) > 1 and sys.argv[1] == "subscribers" and "--since-days" in sys.argv:
+def run_command(words: list[str], strict: bool) -> None:
+    # words holds what was typed: program, command, path
+    if len(words) > 1 and words[1] == "subscribers" and "--since-days" in words:
         given_days = option("--since-days")
         if given_days is None:  # no number was typed after --since-days
-            show_usage()
-            return
-        days = int(given_days)
-        subscribers = read_subscribers("data/subscribers.csv")
-        print("joined in the last", days, "days:", count_recent(subscribers, get_run_date(), days))
-    elif len(sys.argv) > 1 and sys.argv[1] == "subscribers":
-        if len(sys.argv) > 2:
-            show_subscribers(sys.argv[2])
-        else:
-            show_subscribers("data/subscribers.csv")
-    elif len(sys.argv) > 1 and sys.argv[1] == "next-send":
+            print("--since-days needs a whole number, like 30.")
+            sys.exit(2)
+        try:
+            days = int(given_days)
+        except ValueError:  # not a whole number
+            print("--since-days needs a whole number, not " + given_days + ".")
+            sys.exit(2)
+        run_date = get_run_date()
+        result = load_subscribers("data/subscribers.csv", strict)
+        if not strict or len(result.problems) == 0:  # a strict stop has no full count
+            print("joined in the last", days, "days:", count_recent(result.subscribers, run_date, days))
+        show_problems(result.problems)
+    elif len(words) > 1 and words[1] == "subscribers":
+        path = "data/subscribers.csv"
+        if len(words) > 2:
+            path = words[2]
+        result = load_subscribers(path, strict)
+        if not strict or len(result.problems) == 0:
+            show_subscribers(result.subscribers)
+        show_problems(result.problems)
+    elif len(words) > 1 and words[1] == "next-send":
         print("next send:", next_send(get_run_date()))
-    elif len(sys.argv) > 2 and sys.argv[1] == "import":
-        show_import(sys.argv[2], get_run_date())
-    elif len(sys.argv) > 2 and sys.argv[1] == "check":
-        problems = check_issue(read_issue(sys.argv[2]))
+    elif len(words) > 2 and words[1] == "import":
+        result = load_signups(words[2], get_run_date(), strict)
+        if not strict or len(result.problems) == 0:
+            for subscriber in result.subscribers:
+                print("accepted", subscriber.first_name)
+        show_problems(result.problems)
+    elif len(words) > 2 and words[1] == "check":
+        problems = check_issue(read_issue(words[2]))
         if len(problems) == 0:
             print("OK")
         else:
@@ -92,3 +135,20 @@ def main() -> None:
             sys.exit(1)  # exit code 1 tells the shell that the check failed
     else:
         show_usage()
+
+
+def main() -> None:
+    words: list[str] = []  # everything typed except --strict, so it can go anywhere
+    for word in sys.argv:
+        if word != "--strict":
+            words.append(word)
+
+    # a mistake that stops everything: one plain sentence and exit code 2
+    try:
+        run_command(words, "--strict" in sys.argv)
+    except OSError as error:  # no such file, or it is a folder
+        print("Cannot find or open the file " + str(error.filename) + ".")
+        sys.exit(2)
+    except UnicodeDecodeError:  # for example a spreadsheet instead of a CSV
+        print("The file is not a plain text file.")
+        sys.exit(2)
