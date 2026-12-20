@@ -33,7 +33,8 @@ Step 0: the base project. There are no features yet.
 - `.python-version`: the Python version uv uses here.
 - `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
 - `src/mailroom/`: the code, one module per job:
-  - `subscribers.py`: subscribers and dates.
+  - `subscribers.py`: reads and counts the subscribers.
+  - `send_date.py`: works out the next send date.
   - `issue.py`: reads the issue file.
   - `checks.py`: the issue rules.
   - `commands.py`: the command line.
@@ -74,6 +75,7 @@ Step 0: the base project. There are no features yet.
   make a test pass.
 - Never read today's date inside the logic. Pass the run date in. Only the
   command line (`commands.py`) may read today's date.
+- Subject and preview length count what Python's `len()` counts.
 - One module per job. Only the commands module prints.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.

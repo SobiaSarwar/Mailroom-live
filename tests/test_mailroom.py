@@ -1,12 +1,12 @@
 from datetime import date
 
 from mailroom.checks import check_issue, check_subject
+from mailroom.send_date import next_send
 from mailroom.subscribers import (
     count_consent,
     count_emails,
     count_group,
     count_recent,
-    next_send,
     read_subscribers,
 )
 
@@ -83,6 +83,12 @@ def test_a_lowercase_subject_line_is_missing():
 def test_a_short_subject_with_an_emoji_has_no_problems():
     text = "Subject: The Steep Club opens Monday 🍵\nPreview: Hello\n"
     assert check_subject(text) == []
+
+
+def test_a_subject_that_looks_like_50_but_len_counts_51_is_too_long():
+    # this emoji looks like 1 character, but len() counts 2 (thumb + skin tone)
+    text = "Subject: 👍🏽" + "a" * 49 + "\nPreview: Hello\n"
+    assert check_subject(text) == ["too long"]
 
 
 

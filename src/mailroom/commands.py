@@ -3,12 +3,12 @@ from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
+from mailroom.send_date import next_send
 from mailroom.subscribers import (
     count_consent,
     count_emails,
     count_group,
     count_recent,
-    next_send,
     read_subscribers,
 )
 
