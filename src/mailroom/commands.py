@@ -30,8 +30,8 @@ def show_subscribers(path: str) -> None:
     print("gave consent:", count_consent(subscribers))
 
 
-def show_import(path: str) -> None:
-    for signup in check_signups(path):
+def show_import(path: str, run_date: date) -> None:
+    for signup in check_signups(path, run_date):
         if signup.accepted:
             print("accepted", signup.first_name)
         else:
@@ -58,7 +58,7 @@ def get_run_date() -> date:
 def show_usage() -> None:
     print("Usage: uv run mailroom subscribers [file]")
     print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD]")
-    print("       uv run mailroom import <signups file>")
+    print("       uv run mailroom import <signups file> [--run-date YYYY-MM-DD]")
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
 
@@ -81,7 +81,7 @@ def main() -> None:
     elif len(sys.argv) > 1 and sys.argv[1] == "next-send":
         print("next send:", next_send(get_run_date()))
     elif len(sys.argv) > 2 and sys.argv[1] == "import":
-        show_import(sys.argv[2])
+        show_import(sys.argv[2], get_run_date())
     elif len(sys.argv) > 2 and sys.argv[1] == "check":
         problems = check_issue(read_issue(sys.argv[2]))
         if len(problems) == 0:

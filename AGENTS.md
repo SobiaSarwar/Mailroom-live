@@ -50,7 +50,7 @@ date and check an issue. It cannot send yet.
 - Run the program: `uv run mailroom`
 - Subscribers joined recently: `uv run mailroom subscribers --since-days 30 [--run-date YYYY-MM-DD]`
 - Next send (first Monday of next month): `uv run mailroom next-send [--run-date YYYY-MM-DD]`
-- Check new signups: `uv run mailroom import <file>` (prints each row as accepted or rejected, with the reason; saves nothing)
+- Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each row as accepted or rejected, with the reason; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Run the tests: `uv run pytest`
 - Check the types: `uv run pyright`
