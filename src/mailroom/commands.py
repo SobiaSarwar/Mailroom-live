@@ -14,20 +14,19 @@ from mailroom.subscribers import (
 
 
 def show_subscribers(path: str) -> None:
-    text = read_subscribers(path)
-    print("subscribers:", count_emails(text))
+    subscribers = read_subscribers(path)
+    print("subscribers:", count_emails(subscribers))
 
-    groups = []  # each group name, once
-    for line in text.splitlines()[1:]:
-        group = line.split(",")[3]
-        if group not in groups:
-            groups.append(group)
+    groups: list[str] = []  # each group name, once
+    for subscriber in subscribers:
+        if subscriber.group not in groups:
+            groups.append(subscriber.group)
 
     print("groups:", len(groups))
     for group in groups:
-        print(group, count_group(text, group))
+        print(group, count_group(subscribers, group))
 
-    print("gave consent:", count_consent(text))
+    print("gave consent:", count_consent(subscribers))
 
 
 def option(name: str) -> str | None:
@@ -62,8 +61,8 @@ def main() -> None:
             show_usage()
             return
         days = int(given_days)
-        text = read_subscribers("data/subscribers.csv")
-        print("joined in the last", days, "days:", count_recent(text, get_run_date(), days))
+        subscribers = read_subscribers("data/subscribers.csv")
+        print("joined in the last", days, "days:", count_recent(subscribers, get_run_date(), days))
     elif len(sys.argv) > 1 and sys.argv[1] == "subscribers":
         if len(sys.argv) > 2:
             show_subscribers(sys.argv[2])

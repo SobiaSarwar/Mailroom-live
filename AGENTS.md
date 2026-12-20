@@ -13,7 +13,9 @@ No real emails are ever sent. All names and data are made up.
 
 ## Where we are
 
-Step 0: the base project. There are no features yet.
+Part B: Mailroom is a package with one module per job, with type hints and
+pyright. It can count subscribers, work out the next send date and check an
+issue. It cannot send yet.
 
 ## The road ahead
 
@@ -33,9 +35,9 @@ Step 0: the base project. There are no features yet.
 - `.python-version`: the Python version uv uses here.
 - `uv.lock`: the exact versions uv resolved. uv writes it; do not edit it.
 - `src/mailroom/`: the code, one module per job:
-  - `subscribers.py`: reads and counts the subscribers.
+  - `subscribers.py`: the `Subscriber` dataclass; reads and counts subscribers.
   - `send_date.py`: works out the next send date.
-  - `issue.py`: reads the issue file.
+  - `issue.py`: the `Issue` class; reads the issue file.
   - `checks.py`: the issue rules.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
@@ -78,6 +80,7 @@ Step 0: the base project. There are no features yet.
   command line (`commands.py`) may read today's date.
 - Subject and preview length count what Python's `len()` counts.
 - One module per job. Only the commands module prints.
+- Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.
 - Every function has type hints, and pyright must be clean.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.

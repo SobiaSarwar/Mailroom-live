@@ -1,59 +1,57 @@
-def check_subject(issue_text: str) -> list[str]:
+from mailroom.issue import Issue, links_in
+
+
+def check_subject(issue: Issue) -> list[str]:
     # the Subject line must be the first line of the issue
-    if not issue_text.startswith("Subject:"):
+    if issue.subject is None:
         return ["missing"]
-    first_line = issue_text.splitlines()[0]
-    subject = first_line[len("Subject:"):].strip()  # drop spaces at both ends
-    if subject == "":
+    if issue.subject == "":
         return ["empty"]
-    if len(subject) > 50:  # 50 characters is still fine
+    if len(issue.subject) > 50:  # 50 characters is still fine
         return ["too long"]
     return []
 
 
-def check_preview(issue_text: str) -> list[str]:
+def check_preview(issue: Issue) -> list[str]:
     # the Preview line must be the second line of the issue
-    lines = issue_text.splitlines()
-    if len(lines) < 2 or not lines[1].startswith("Preview:"):
+    if issue.preview is None:
         return ["line 2: preview missing"]
-    preview = lines[1][len("Preview:"):].strip()
-    if len(preview) > 90:  # 90 characters is still fine
+    if len(issue.preview) > 90:  # 90 characters is still fine
         return ["line 2: preview too long"]
     return []
 
 
-def check_greeting(issue_text: str) -> list[str]:
+def check_greeting(issue: Issue) -> list[str]:
     # {{first_name}} must be somewhere in the body (after the two header lines)
-    for line in issue_text.splitlines()[2:]:
-        if "{{first_name}}" in line:
-            return []
+    if "{{first_name}}" in issue.body:
+        return []
     return ["line 1: no {{first_name}} greeting"]
 
 
-def check_links(issue_text: str) -> list[str]:
+def check_links(issue: Issue) -> list[str]:
     # a link is [text](http://...) or [text](https://...); exactly one is allowed
+    if len(issue.links) == 0:
+        return ["line 1: no link"]
+    if len(issue.links) == 1:
+        return []
     count = 0
     second_link_line = 0  # the line where the second link is found
     line_number = 0
-    for line in issue_text.splitlines():
+    for line in issue.lines:
         line_number = line_number + 1
-        in_this_line = line.count("](http://") + line.count("](https://")
+        in_this_line = len(links_in(line))
         if count < 2 and count + in_this_line >= 2:
             second_link_line = line_number
         count = count + in_this_line
-    if count == 0:
-        return ["line 1: no link"]
-    if count > 1:
-        return ["line " + str(second_link_line) + ": too many links"]
-    return []
+    return ["line " + str(second_link_line) + ": too many links"]
 
 
-def check_footer(issue_text: str) -> list[str]:
+def check_footer(issue: Issue) -> list[str]:
     # both footer lines must be there; a problem is reported once, on the last line
     has_reason = False
     has_unsubscribe = False
     last_line = 0
-    for line in issue_text.splitlines():
+    for line in issue.lines:
         last_line = last_line + 1
         if line.startswith("You're getting this because"):
             has_reason = True
@@ -66,13 +64,13 @@ def check_footer(issue_text: str) -> list[str]:
     return ["line " + str(last_line) + ": footer missing"]
 
 
-def check_issue(issue_text: str) -> list[str]:
+def check_issue(issue: Issue) -> list[str]:
     # every problem in the issue, each starting with its line number
     problems = []
-    for problem in check_subject(issue_text):
+    for problem in check_subject(issue):
         problems.append("line 1: subject " + problem)
-    problems = problems + check_preview(issue_text)
-    problems = problems + check_greeting(issue_text)
-    problems = problems + check_links(issue_text)
-    problems = problems + check_footer(issue_text)
+    problems = problems + check_preview(issue)
+    problems = problems + check_greeting(issue)
+    problems = problems + check_links(issue)
+    problems = problems + check_footer(issue)
     return problems
