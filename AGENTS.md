@@ -59,7 +59,7 @@ date and check an issue. It cannot send yet.
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **14.2**.
+- I have completed lessons up to **14.4**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
