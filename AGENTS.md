@@ -65,8 +65,10 @@ failures.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
-- `.github/CODEOWNERS`: the sending code (`sending.py`, `send_all.py`) needs
-  approval from @my-classmate before it merges.
+- `.github/CODEOWNERS`: names who checks the sending code (`sending.py`,
+  `send_all.py`). The classmate in this lab, Hina Jutt, is made up and has no
+  GitHub account, so the owner is @SobiaSarwar. Main needs a pull request and
+  the passing `checks` job, not an approval: this is a solo project.
 - `.github/pull_request_template.md`: the headings every pull request
   starts with: What changed, Why, Evidence, Risk.
 - `AGENTS.md`: this file. `CLAUDE.md` only imports it.
