@@ -123,6 +123,8 @@ failures.
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.
 - Data from outside goes through the model before any code uses it.
 - Report every problem with its row.
+- Every link in an issue must start with `https://`. A bad merge is undone
+  with a revert, then a test makes sure it cannot happen again.
 - No traceback for a user's mistake.
 - Every function has type hints, and pyright must be clean.
 - When something breaks, show me the full error before changing anything.

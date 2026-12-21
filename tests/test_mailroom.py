@@ -192,7 +192,17 @@ def test_two_links_is_one_problem_at_the_second_link() -> None:
 def test_a_link_starting_http_still_counts_as_a_link() -> None:
     second = "[Read more](http://kettlebird.example/more)"
     text = GOOD_ISSUE.replace("\nSteep well,", "\n" + second + "\nSteep well,")
-    assert check_issue(Issue(text)) == ["line 8: too many links"]
+    assert check_issue(Issue(text)) == [
+        "line 8: too many links",
+        "line 8: link must start with https://",
+    ]
+
+
+def test_the_only_link_starting_http_is_one_problem() -> None:
+    text = GOOD_ISSUE.replace(
+        "https://kettlebird.example/steep-club", "http://kettlebird.example/steep-club"
+    )
+    assert check_issue(Issue(text)) == ["line 6: link must start with https://"]
 
 
 def test_no_footer_and_no_greeting_are_two_problems() -> None:

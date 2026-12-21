@@ -51,6 +51,18 @@ def check_links(issue: Issue) -> list[str]:
     return ["line " + str(second_link_line) + ": too many links"]
 
 
+def check_https(issue: Issue) -> list[str]:
+    # every link must start with https://; one problem per http:// link, on its line
+    problems: list[str] = []
+    line_number = 0
+    for line in issue.lines:
+        line_number = line_number + 1
+        for link in links_in(line):
+            if not link.startswith("https://"):
+                problems.append("line " + str(line_number) + ": link must start with https://")
+    return problems
+
+
 def check_footer(issue: Issue) -> list[str]:
     # both footer lines must be there; a problem is reported once, on the last line
     has_reason = False
@@ -77,5 +89,6 @@ def check_issue(issue: Issue) -> list[str]:
     problems = problems + check_preview(issue)
     problems = problems + check_greeting(issue)
     problems = problems + check_links(issue)
+    problems = problems + check_https(issue)
     problems = problems + check_footer(issue)
     return problems
