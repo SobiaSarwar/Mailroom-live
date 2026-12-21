@@ -41,6 +41,8 @@ date and check an issue. It cannot send yet.
   - `send_date.py`: works out the next send date.
   - `issue.py`: the `Issue` class; reads the issue file.
   - `checks.py`: the issue rules.
+  - `plan.py`: builds the send plan (one entry per subscriber) and writes
+    `outbox/plan.json`. `outbox/` is kept out of git.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
@@ -53,6 +55,7 @@ date and check an issue. It cannot send yet.
 - Next send (first Monday of next month): `uv run mailroom next-send [--run-date YYYY-MM-DD]`
 - Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each accepted name, then every problem with its row and field; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
+- Plan a send without sending: `uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]` (checks the issue first; a failing issue writes no plan)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`

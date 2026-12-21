@@ -114,3 +114,10 @@ def test_since_days_without_a_number_is_one_sentence_and_exits_2(
 ) -> None:
     assert exit_code(["subscribers", "--since-days"]) == 2
     assert capsys.readouterr().out == "--since-days needs a whole number, like 30.\n"
+
+
+def test_import_without_a_file_is_one_sentence_and_exits_2(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert exit_code(["import"]) == 2
+    assert capsys.readouterr().out == "import needs a file, like data/new-signups.csv.\n"

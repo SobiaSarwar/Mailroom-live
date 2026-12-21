@@ -3,6 +3,7 @@ from datetime import date
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
+from mailroom.plan import PLAN_PATH, make_plan, write_plan
 from mailroom.send_date import next_send
 from mailroom.signups import read_signups
 from mailroom.subscribers import (
@@ -90,6 +91,7 @@ def show_usage() -> None:
     print("       uv run mailroom import <signups file> [--run-date YYYY-MM-DD] [--strict]")
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]")
 
 
 def run_command(words: list[str], strict: bool) -> None:
@@ -119,12 +121,31 @@ def run_command(words: list[str], strict: bool) -> None:
         show_problems(result.problems)
     elif len(words) > 1 and words[1] == "next-send":
         print("next send:", next_send(get_run_date()))
+    elif len(words) == 2 and words[1] == "import":  # no file was typed
+        print("import needs a file, like data/new-signups.csv.")
+        sys.exit(2)
     elif len(words) > 2 and words[1] == "import":
         result = load_signups(words[2], get_run_date(), strict)
         if not strict or len(result.problems) == 0:
             for subscriber in result.subscribers:
                 print("accepted", subscriber.first_name)
         show_problems(result.problems)
+    elif len(words) > 2 and words[1] == "send":
+        if "--dry-run" not in words:
+            print("send cannot send yet; add --dry-run to write the plan only.")
+            sys.exit(2)
+        run_date = get_run_date()
+        issue = read_issue(words[2])
+        problems = check_issue(issue)
+        if len(problems) > 0:  # a failing issue writes no plan
+            for problem in problems:
+                print(problem)
+            sys.exit(1)
+        result = load_subscribers("data/subscribers.csv", strict)
+        show_problems(result.problems)  # bad rows stop here, before any plan
+        plan = make_plan(issue, result.subscribers, run_date)
+        write_plan(plan)
+        print("wrote", PLAN_PATH + ":", len(result.subscribers), "entries")
     elif len(words) > 2 and words[1] == "check":
         problems = check_issue(read_issue(words[2]))
         if len(problems) == 0:
