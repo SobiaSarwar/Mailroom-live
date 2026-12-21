@@ -18,6 +18,11 @@ def check_preview(issue: Issue) -> list[str]:
         return ["line 2: preview missing"]
     if len(issue.preview) > 90:  # 90 characters is still fine
         return ["line 2: preview too long"]
+    # the same text as the subject, capitals aside; a missing or empty subject is the subject rule's problem
+    if issue.subject is None or issue.subject == "":
+        return []
+    if issue.preview.lower() == issue.subject.lower():
+        return ["line 2: preview repeats the subject"]
     return []
 
 
@@ -46,6 +51,18 @@ def check_links(issue: Issue) -> list[str]:
     return ["line " + str(second_link_line) + ": too many links"]
 
 
+def check_https(issue: Issue) -> list[str]:
+    # every link must start with https://; one problem per http:// link, on its line
+    problems: list[str] = []
+    line_number = 0
+    for line in issue.lines:
+        line_number = line_number + 1
+        for link in links_in(line):
+            if not link.startswith("https://"):
+                problems.append("line " + str(line_number) + ": link must start with https://")
+    return problems
+
+
 def check_footer(issue: Issue) -> list[str]:
     # both footer lines must be there; a problem is reported once, on the last line
     has_reason = False
@@ -72,5 +89,6 @@ def check_issue(issue: Issue) -> list[str]:
     problems = problems + check_preview(issue)
     problems = problems + check_greeting(issue)
     problems = problems + check_links(issue)
+    problems = problems + check_https(issue)
     problems = problems + check_footer(issue)
     return problems

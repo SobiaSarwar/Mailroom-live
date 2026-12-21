@@ -1,0 +1,37 @@
+# Runs on every push to main and on every pull request.
+# It fails if a test fails, pyright finds a type error, or any issue
+# under issues/ breaks a rule.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Python and the dependencies
+        run: uv sync --locked
+
+      - name: Run the tests
+        run: uv run pytest
+
+      - name: Check the types
+        run: uv run pyright
+
+      - name: Check every issue
+        run: |
+          failed=0
+          for file in issues/*.md; do
+            echo "== $file"
+            uv run mailroom check "$file" || failed=1
+          done
+          exit $failed
