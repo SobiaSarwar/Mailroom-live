@@ -45,7 +45,8 @@ date and check an issue. It can send one issue to the practice mail server.
     `outbox/plan.json`. `outbox/` is kept out of git.
   - `sending.py`: sends one email to the practice server with httpx, and
     reads it back. Both guards (localhost only, safe recipients only) run
-    before any request.
+    before any request. A refused email gives back the server's `message`
+    field.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
@@ -59,7 +60,7 @@ date and check an issue. It can send one issue to the practice mail server.
 - Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each accepted name, then every problem with its row and field; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Plan a send without sending: `uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]` (checks the issue first; a failing issue writes no plan)
-- Send one issue to the practice server: `uv run mailroom send-one <issue file> --to delivered@resend.dev` (prints the status code, the id, then the email's status)
+- Send one issue to the practice server: `uv run mailroom send-one <issue file> --to delivered@resend.dev` (prints the status code, the id, then the email's status; a 401, a 422 or a 404 prints its own message and exits 1, no server running exits 2)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`
@@ -104,5 +105,6 @@ date and check an issue. It can send one issue to the practice mail server.
   Only `commands.py` reads them.
 - Sending works only against localhost, and only to `@example.com` or
   `@resend.dev` addresses.
+- Handle each status on purpose. Never retry a 4xx.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.

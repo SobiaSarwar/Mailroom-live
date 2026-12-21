@@ -5,7 +5,7 @@ from datetime import date
 import httpx
 
 from mailroom.checks import check_issue
-from mailroom.issue import read_issue
+from mailroom.issue import Issue, read_issue
 from mailroom.plan import PLAN_PATH, make_plan, write_plan
 from mailroom.send_date import next_send
 from mailroom.sending import get_email, send_issue
@@ -115,21 +115,42 @@ def send_one(path: str) -> None:
     url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
     key = os.environ.get("RESEND_API_KEY", "re_practice")
     with httpx.Client() as client:
-        try:
-            reply = send_issue(client, url, key, issue, to)
-            print("status code:", reply.status_code)
-            if reply.id is None:  # the server refused the email
-                print("the server refused the email:", reply.message)
-                sys.exit(1)
-            print("id:", reply.id)
-            email = get_email(client, url, key, reply.id)
-            print("status:", email.last_event)
-        except httpx.HTTPError:  # no server there, or it answered with an error
-            print("Cannot get an answer from the mail server at " + url + ".")
-            sys.exit(2)
-        except ValueError as error:  # a guard said no
-            print(error)
-            sys.exit(2)
+        deliver(client, url, key, issue, to)
+
+
+def deliver(client: httpx.Client, url: str, key: str, issue: Issue, to: str) -> None:
+    # the client comes in, so a test can hand it a fake server
+    email_id = ""  # set once the server gives one, so the 404 message can name it
+    try:
+        reply = send_issue(client, url, key, issue, to)
+        print("status code:", reply.status_code)
+        # each refusal on purpose; a 4xx is never retried, the same request would fail the same way
+        if reply.status_code == 401:
+            print("The server did not accept the key (401).")
+            sys.exit(1)
+        if reply.id is None:  # for example a 422: the email itself is wrong
+            print("the server refused the email:", reply.message)
+            sys.exit(1)
+        email_id = reply.id
+        print("id:", email_id)
+        email = get_email(client, url, key, email_id)
+        print("status:", email.last_event)
+    # ConnectError and HTTPStatusError are both kinds of HTTPError, so they come first
+    except httpx.ConnectError:  # nothing listens at that address
+        print("The practice server is not running at " + url + ". Start it in its own terminal, then try again.")
+        sys.exit(2)
+    except httpx.HTTPStatusError as error:  # the server answered 4xx or 5xx to the GET
+        if error.response.status_code == 404:
+            print("The server does not know an email with id " + email_id + ".")
+        else:
+            print("The mail server answered", error.response.status_code, "when asked for the email.")
+        sys.exit(1)
+    except httpx.HTTPError:  # any other trouble reaching the server, such as a timeout
+        print("Cannot get an answer from the mail server at " + url + ".")
+        sys.exit(2)
+    except ValueError as error:  # a guard said no
+        print(error)
+        sys.exit(2)
 
 
 def run_command(words: list[str], strict: bool) -> None:

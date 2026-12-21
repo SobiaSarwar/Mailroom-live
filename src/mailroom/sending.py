@@ -23,6 +23,11 @@ class EmailStatus(BaseModel):
     last_event: str  # for example "delivered"
 
 
+class ServerError(BaseModel):
+    # the server's answer to a refused request; it also has statusCode and name
+    message: str
+
+
 @dataclass
 class SendReply:
     status_code: int
@@ -41,6 +46,14 @@ def is_allowed_recipient(to: str) -> bool:
         if address.endswith(ending):
             return True
     return False
+
+
+def server_message(response: httpx.Response) -> str:
+    # only the message field; the whole body when it is not the usual error shape
+    try:
+        return ServerError.model_validate(response.json()).message
+    except ValueError:  # not JSON, or no message field
+        return response.text
 
 
 def auth_header(key: str) -> dict[str, str]:
@@ -63,7 +76,7 @@ def send_issue(client: httpx.Client, url: str, key: str, issue: Issue, to: str) 
     if response.is_success:  # a 2xx status code
         sent = SentEmail.model_validate(response.json())
         return SendReply(response.status_code, sent.id, "")
-    return SendReply(response.status_code, None, response.text)
+    return SendReply(response.status_code, None, server_message(response))
 
 
 def get_email(client: httpx.Client, url: str, key: str, email_id: str) -> EmailStatus:
