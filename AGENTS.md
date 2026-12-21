@@ -61,6 +61,8 @@ failures.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
+- `.github/CODEOWNERS`: the sending code (`sending.py`, `send_all.py`) needs
+  approval from @my-classmate before it merges.
 - `AGENTS.md`: this file. `CLAUDE.md` only imports it.
 
 ## Commands

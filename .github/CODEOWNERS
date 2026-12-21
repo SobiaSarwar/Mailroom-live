@@ -1,0 +1,4 @@
+# Who must approve a change to these files before it can merge.
+# The sending code talks to the mail server, so a second person checks it.
+/src/mailroom/sending.py  @my-classmate
+/src/mailroom/send_all.py @my-classmate
