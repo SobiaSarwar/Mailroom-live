@@ -125,6 +125,11 @@ failures.
   Only `commands.py` reads them.
 - Sending works only against localhost, and only to `@example.com` or
   `@resend.dev` addresses.
+- Practice sends go only to `@example.com` and `@resend.dev`, and Mailroom's
+  guard decides: `.claude/hooks/send-guard.mjs` passes every send tool call to
+  `mailroom guard` and blocks it unless the guard says yes.
+- After a Write or Edit to an issue under `issues/`, a hook runs
+  `mailroom check` on it and shows any problems.
 - Handle each status on purpose. Never retry a 4xx other than a 429.
 - Retry only what can succeed later: no connection, a timeout, a 429 or a
   5xx. At most 3 tries, waiting 1 s then 2 s. Never retry any other 4xx.
