@@ -1,4 +1,8 @@
 # Who must approve a change to these files before it can merge.
 # The sending code talks to the mail server, so a second person checks it.
-/src/mailroom/sending.py  @my-classmate
-/src/mailroom/send_all.py @my-classmate
+#
+# This is a solo lab project: the classmate, Hina Jutt, is made up and has
+# no GitHub account, so the owner here is the repository's owner. With a real
+# classmate, put their GitHub username here instead.
+/src/mailroom/sending.py  @SobiaSarwar
+/src/mailroom/send_all.py @SobiaSarwar
