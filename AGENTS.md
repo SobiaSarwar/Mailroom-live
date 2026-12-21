@@ -82,6 +82,8 @@ failures.
 - Report on the last send: `uv run mailroom report [sent file]` (reads `outbox/sent.json` by default; prints how many emails each group got, then `failures: none` and exits 0, or each failure with its address and status and exits 1)
 - Guard a tool call (for a Claude Code hook): `uv run mailroom guard` (reads the call as JSON from standard input; a send to a bad address, or a call it cannot read, prints why to standard error and exits 2; anything else exits 0)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
+- Add `--subscribers <file>` to `subscribers`, `send` or `report` to read
+  another subscribers file (default `data/subscribers.csv`), like the studio's.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`
 - Check the types: `uv run pyright`

@@ -82,6 +82,17 @@ def option(name: str) -> str | None:
     return None
 
 
+def get_subscribers_path() -> str:
+    # the file after --subscribers, or data/subscribers.csv if it was not typed
+    if "--subscribers" not in sys.argv:
+        return "data/subscribers.csv"
+    given = option("--subscribers")
+    if given is None or given.startswith("--"):  # no file was typed after it
+        print("--subscribers needs a file, like data/subscribers.csv.")
+        sys.exit(2)
+    return given
+
+
 def get_run_date() -> date:
     # only the command line reads today's date; the logic gets it passed in
     given = option("--run-date")
@@ -100,6 +111,7 @@ def get_run_date() -> date:
 def show_usage() -> None:
     print("Usage: uv run mailroom subscribers [file] [--strict]")
     print("       uv run mailroom subscribers --since-days N [--run-date YYYY-MM-DD] [--strict]")
+    print("       (subscribers, send and report read data/subscribers.csv, or the file after --subscribers)")
     print("       uv run mailroom import <signups file> [--run-date YYYY-MM-DD] [--strict]")
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
@@ -238,7 +250,7 @@ def show_report(path: str) -> None:
     except ValueError:  # not JSON, not a list, or a record with the wrong shape
         print("The file " + path + " is not a list of sent emails.")
         sys.exit(2)
-    subscribers = load_subscribers("data/subscribers.csv", False).subscribers
+    subscribers = load_subscribers(get_subscribers_path(), False).subscribers
     counts = count_by_group(records, subscribers)
     for group in sorted(counts):
         print(group + ":", counts[group])
@@ -280,13 +292,13 @@ def run_command(words: list[str], strict: bool) -> None:
             print("--since-days needs a whole number, not " + given_days + ".")
             sys.exit(2)
         run_date = get_run_date()
-        result = load_subscribers("data/subscribers.csv", strict)
+        result = load_subscribers(get_subscribers_path(), strict)
         if not strict or len(result.problems) == 0:  # a strict stop has no full count
             print("joined in the last", days, "days:", count_recent(result.subscribers, run_date, days))
         show_problems(result.problems)
     elif len(words) > 1 and words[1] == "subscribers":
-        path = "data/subscribers.csv"
-        if len(words) > 2:
+        path = get_subscribers_path()
+        if len(words) > 2 and not words[2].startswith("--"):  # a file typed straight after
             path = words[2]
         result = load_subscribers(path, strict)
         if not strict or len(result.problems) == 0:
@@ -315,7 +327,7 @@ def run_command(words: list[str], strict: bool) -> None:
             for problem in problems:
                 print(problem)
             sys.exit(1)
-        result = load_subscribers("data/subscribers.csv", strict)
+        result = load_subscribers(get_subscribers_path(), strict)
         show_problems(result.problems)  # bad rows stop here, before any plan
         if "--dry-run" in words:
             plan = make_plan(issue, result.subscribers, run_date)
@@ -330,7 +342,7 @@ def run_command(words: list[str], strict: bool) -> None:
         send_one(words[2])
     elif len(words) > 1 and words[1] == "report":
         path = SENT_PATH
-        if len(words) > 2:
+        if len(words) > 2 and not words[2].startswith("--"):
             path = words[2]
         show_report(path)
     elif len(words) > 2 and words[1] == "check":

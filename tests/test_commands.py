@@ -121,3 +121,57 @@ def test_import_without_a_file_is_one_sentence_and_exits_2(
 ) -> None:
     assert exit_code(["import"]) == 2
     assert capsys.readouterr().out == "import needs a file, like data/new-signups.csv.\n"
+
+
+# --subscribers: every command that reads subscribers can read another file
+
+
+def six_subscribers(tmp_path: Path) -> str:
+    # the header and the first 6 rows of data/subscribers.csv, in a file of their own
+    lines = Path("data/subscribers.csv").read_text(encoding="utf-8").splitlines()
+    path = tmp_path / "six.csv"
+    path.write_text("\n".join(lines[:7]) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def test_subscribers_reads_the_file_given_with_subscribers(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert exit_code(["subscribers", "--subscribers", six_subscribers(tmp_path)]) == 0
+    assert "subscribers: 6" in capsys.readouterr().out
+
+
+def test_since_days_counts_from_the_file_given_with_subscribers(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    words = ["subscribers", "--since-days", "3650", "--subscribers", six_subscribers(tmp_path)]
+    assert exit_code(words + RUN_DATE) == 0
+    assert "joined in the last 3650 days: 6" in capsys.readouterr().out
+
+
+def test_a_dry_run_plans_one_entry_per_subscriber_in_the_file_given(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    words = ["send", "issues/issue-01.md", "--dry-run", "--subscribers", six_subscribers(tmp_path)]
+    assert exit_code(words + RUN_DATE) == 0
+    assert "6 entries" in capsys.readouterr().out
+
+
+def test_report_counts_groups_from_the_file_given_with_subscribers(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # in this file Ayesha is a gift buyer, not tea-curious as in data/subscribers.csv
+    moved = tmp_path / "moved.csv"
+    text = Path(six_subscribers(tmp_path)).read_text(encoding="utf-8")
+    moved.write_text(text.replace("ayesha.khan@example.com,tea-curious", "ayesha.khan@example.com,gift-buyers"), encoding="utf-8")
+    sent = tmp_path / "sent.json"
+    sent.write_text('[{"id": "id-1", "to": "ayesha.khan@example.com", "status": 200}]', encoding="utf-8")
+    assert exit_code(["report", str(sent), "--subscribers", str(moved)]) == 0
+    assert "gift-buyers: 1" in capsys.readouterr().out
+
+
+def test_subscribers_option_without_a_file_is_one_sentence_and_exits_2(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert exit_code(["subscribers", "--subscribers"]) == 2
+    assert capsys.readouterr().out == "--subscribers needs a file, like data/subscribers.csv.\n"
