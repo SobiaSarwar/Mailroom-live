@@ -1,10 +1,14 @@
+import os
 import sys
 from datetime import date
+
+import httpx
 
 from mailroom.checks import check_issue
 from mailroom.issue import read_issue
 from mailroom.plan import PLAN_PATH, make_plan, write_plan
 from mailroom.send_date import next_send
+from mailroom.sending import get_email, send_issue
 from mailroom.signups import read_signups
 from mailroom.subscribers import (
     Problem,
@@ -92,6 +96,40 @@ def show_usage() -> None:
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
     print("       uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
+
+
+def send_one(path: str) -> None:
+    to = option("--to")
+    if to is None:
+        print("send-one needs --to and an address, like --to delivered@resend.dev.")
+        sys.exit(2)
+    issue = read_issue(path)
+    problems = check_issue(issue)
+    if len(problems) > 0:  # a failing issue is never sent
+        for problem in problems:
+            print(problem)
+        sys.exit(1)
+
+    # the address and the key come from the environment, never from the code
+    url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
+    key = os.environ.get("RESEND_API_KEY", "re_practice")
+    with httpx.Client() as client:
+        try:
+            reply = send_issue(client, url, key, issue, to)
+            print("status code:", reply.status_code)
+            if reply.id is None:  # the server refused the email
+                print("the server refused the email:", reply.message)
+                sys.exit(1)
+            print("id:", reply.id)
+            email = get_email(client, url, key, reply.id)
+            print("status:", email.last_event)
+        except httpx.HTTPError:  # no server there, or it answered with an error
+            print("Cannot get an answer from the mail server at " + url + ".")
+            sys.exit(2)
+        except ValueError as error:  # a guard said no
+            print(error)
+            sys.exit(2)
 
 
 def run_command(words: list[str], strict: bool) -> None:
@@ -146,6 +184,11 @@ def run_command(words: list[str], strict: bool) -> None:
         plan = make_plan(issue, result.subscribers, run_date)
         write_plan(plan)
         print("wrote", PLAN_PATH + ":", len(result.subscribers), "entries")
+    elif len(words) == 2 and words[1] == "send-one":  # no file was typed
+        print("send-one needs an issue file, like issues/issue-01.md.")
+        sys.exit(2)
+    elif len(words) > 2 and words[1] == "send-one":
+        send_one(words[2])
     elif len(words) > 2 and words[1] == "check":
         problems = check_issue(read_issue(words[2]))
         if len(problems) == 0:

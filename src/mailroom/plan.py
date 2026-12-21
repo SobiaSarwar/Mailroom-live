@@ -13,11 +13,16 @@ Entry = dict[str, str]  # one email: to, subject, text
 Plan = dict[str, str | list[Entry]]  # the run date and every entry
 
 
+def fill_text(issue: Issue, first_name: str) -> str:
+    # the issue's body with every placeholder filled
+    text = issue.personalize(first_name).body.strip()
+    text = text.replace("{{company_address}}", COMPANY_ADDRESS)
+    return text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
+
+
 def plan_entry(issue: Issue, subscriber: Subscriber) -> Entry:
     # one reader's email with every placeholder filled
-    text = issue.personalize(subscriber.first_name).body.strip()
-    text = text.replace("{{company_address}}", COMPANY_ADDRESS)
-    text = text.replace("{{unsubscribe_url}}", UNSUBSCRIBE_URL)
+    text = fill_text(issue, subscriber.first_name)
     subject = ""
     if issue.subject is not None:  # a checked issue always has one
         subject = issue.subject

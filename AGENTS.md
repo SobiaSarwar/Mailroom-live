@@ -15,7 +15,7 @@ No real emails are ever sent. All names and data are made up.
 
 Part B: Mailroom is a package with one module per job, with type hints and
 pyright. It can count subscribers, check new signups, work out the next send
-date and check an issue. It cannot send yet.
+date and check an issue. It can send one issue to the practice mail server.
 
 ## The road ahead
 
@@ -43,6 +43,9 @@ date and check an issue. It cannot send yet.
   - `checks.py`: the issue rules.
   - `plan.py`: builds the send plan (one entry per subscriber) and writes
     `outbox/plan.json`. `outbox/` is kept out of git.
+  - `sending.py`: sends one email to the practice server with httpx, and
+    reads it back. Both guards (localhost only, safe recipients only) run
+    before any request.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
@@ -56,6 +59,7 @@ date and check an issue. It cannot send yet.
 - Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each accepted name, then every problem with its row and field; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Plan a send without sending: `uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]` (checks the issue first; a failing issue writes no plan)
+- Send one issue to the practice server: `uv run mailroom send-one <issue file> --to delivered@resend.dev` (prints the status code, the id, then the email's status)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`
@@ -95,5 +99,10 @@ date and check an issue. It cannot send yet.
 - Every function has type hints, and pyright must be clean.
 - When something breaks, show me the full error before changing anything.
 - Never send real emails.
+- The key and the address come from the environment: `RESEND_API_KEY` and
+  `RESEND_API_URL` (defaults: `re_practice` and `http://localhost:4000`).
+  Only `commands.py` reads them.
+- Sending works only against localhost, and only to `@example.com` or
+  `@resend.dev` addresses.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.
