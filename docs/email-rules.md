@@ -1,4 +1,3 @@
-email-rules.md
 # Rules for every newsletter issue
 
 An issue file must:
