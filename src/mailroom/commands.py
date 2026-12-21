@@ -10,6 +10,7 @@ import httpx
 from mailroom.checks import check_issue
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import PLAN_PATH, Entry, make_entries, make_plan, write_plan
+from mailroom.report import SENT_PATH, count_by_group, failures, read_sent, write_sent
 from mailroom.send_all import send_plan, send_plan_at_once_with_new_client
 from mailroom.send_date import next_send
 from mailroom.sending import get_email, send_issue
@@ -102,6 +103,7 @@ def show_usage() -> None:
     print("       uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]")
     print("       uv run mailroom send <issue file> [--latency 0.3] [--at-once 5] [--run-date YYYY-MM-DD]")
     print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
+    print("       uv run mailroom report [sent file]")
 
 
 def send_one(path: str) -> None:
@@ -211,6 +213,7 @@ def send_whole_plan(entries: list[Entry], latency: float, at_once: int | None) -
         print(error)
         sys.exit(2)
     seconds = time.perf_counter() - start
+    write_sent(results)  # outbox/sent.json, for the report
 
     refused = 0
     for result in results:  # in the plan's order, however they finished
@@ -222,6 +225,26 @@ def send_whole_plan(entries: list[Entry], latency: float, at_once: int | None) -
     print("sent", len(results), "emails in", round(seconds, 1), "seconds")
     if refused > 0:
         sys.exit(1)
+
+
+def show_report(path: str) -> None:
+    # how many emails each group got, then every failure; exits 1 if any failed
+    try:
+        records = read_sent(path)
+    except ValueError:  # not JSON, not a list, or a record with the wrong shape
+        print("The file " + path + " is not a list of sent emails.")
+        sys.exit(2)
+    subscribers = load_subscribers("data/subscribers.csv", False).subscribers
+    counts = count_by_group(records, subscribers)
+    for group in sorted(counts):
+        print(group + ":", counts[group])
+    failed = failures(records)
+    if len(failed) == 0:
+        print("failures: none")
+        return
+    for record in failed:
+        print("failed:", record.to, record.status)
+    sys.exit(1)
 
 
 def run_command(words: list[str], strict: bool) -> None:
@@ -283,6 +306,11 @@ def run_command(words: list[str], strict: bool) -> None:
         sys.exit(2)
     elif len(words) > 2 and words[1] == "send-one":
         send_one(words[2])
+    elif len(words) > 1 and words[1] == "report":
+        path = SENT_PATH
+        if len(words) > 2:
+            path = words[2]
+        show_report(path)
     elif len(words) > 2 and words[1] == "check":
         problems = check_issue(read_issue(words[2]))
         if len(problems) == 0:

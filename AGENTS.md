@@ -17,7 +17,8 @@ Part C: Mailroom is a package with one module per job, with type hints and
 pyright. It can count subscribers, check new signups, work out the next send
 date and check an issue. It can send one issue to the practice mail server,
 handle each failure on purpose, and send the whole plan, with a limit on how
-many at once.
+many at once. After a send, `report` shows what each group got and any
+failures.
 
 ## The road ahead
 
@@ -54,6 +55,9 @@ many at once.
   - `send_all.py`: sends the whole plan, one by one or with asyncio, at
     most `--at-once` requests together. Results keep the plan's order. Every
     guard runs before the first request.
+  - `report.py`: writes `outbox/sent.json` after a send (each email's id,
+    recipient and status), reads it back through the `SentRecord` model,
+    counts what each group got and lists the failures.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
@@ -69,6 +73,7 @@ many at once.
 - Plan a send without sending: `uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]` (checks the issue first; a failing issue writes no plan)
 - Send the whole plan to the practice server: `uv run mailroom send <issue file> --run-date 2026-12-07 --latency 0.3 [--at-once 5]` (waits the latency before each request; without `--at-once` one by one; prints each email in the plan's order, then the time it took; a refused email is not retried and exits 1)
 - Send one issue to the practice server: `uv run mailroom send-one <issue file> --to delivered@resend.dev` (prints the status code, the id, then the email's status; a 401, a 422 or a 404 prints its own message and exits 1, no server running exits 2)
+- Report on the last send: `uv run mailroom report [sent file]` (reads `outbox/sent.json` by default; prints how many emails each group got, then `failures: none` and exits 0, or each failure with its address and status and exits 1)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`
@@ -78,7 +83,7 @@ many at once.
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **14.9**.
+- I have completed lessons up to **15.1**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
@@ -122,3 +127,5 @@ many at once.
 - Send with a limit on how many at once.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.
+- Every change goes on a branch and arrives as a pull request. Nothing is
+  committed straight to main, and nothing is merged until I say so.
