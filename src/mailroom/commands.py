@@ -214,7 +214,7 @@ def send_whole_plan(entries: list[Entry], latency: float, at_once: int | None) -
 
     refused = 0
     for result in results:  # in the plan's order, however they finished
-        if result.id is None:  # refused, and never retried
+        if result.id is None:  # refused, or still failing after 3 tries
             print(result.to + ":", result.status_code, result.message)
             refused = refused + 1
         else:

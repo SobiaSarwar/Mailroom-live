@@ -48,7 +48,9 @@ many at once.
   - `sending.py`: sends one email to the practice server with httpx, and
     reads it back. Both guards (localhost only, safe recipients only) run
     before any request. A refused email gives back the server's `message`
-    field.
+    field. A retry happens only after no connection, a timeout, a 429 or a
+    5xx: at most 3 tries, with waits of 1 s then 2 s, and the same
+    idempotency key every time.
   - `send_all.py`: sends the whole plan, one by one or with asyncio, at
     most `--at-once` requests together. Results keep the plan's order. Every
     guard runs before the first request.
@@ -76,7 +78,7 @@ many at once.
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **14.8**.
+- I have completed lessons up to **14.9**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
@@ -111,7 +113,12 @@ many at once.
   Only `commands.py` reads them.
 - Sending works only against localhost, and only to `@example.com` or
   `@resend.dev` addresses.
-- Handle each status on purpose. Never retry a 4xx.
+- Handle each status on purpose. Never retry a 4xx other than a 429.
+- Retry only what can succeed later: no connection, a timeout, a 429 or a
+  5xx. At most 3 tries, waiting 1 s then 2 s. Never retry any other 4xx.
+- Every send has an idempotency key: the issue file name, a slash, then the
+  address (`issue-01/ayesha.khan@example.com`), sent as the
+  `Idempotency-Key` header, the same on every try.
 - Send with a limit on how many at once.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.
