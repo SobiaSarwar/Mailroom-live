@@ -13,9 +13,11 @@ No real emails are ever sent. All names and data are made up.
 
 ## Where we are
 
-Part B: Mailroom is a package with one module per job, with type hints and
+Part C: Mailroom is a package with one module per job, with type hints and
 pyright. It can count subscribers, check new signups, work out the next send
-date and check an issue. It can send one issue to the practice mail server.
+date and check an issue. It can send one issue to the practice mail server,
+handle each failure on purpose, and send the whole plan, with a limit on how
+many at once.
 
 ## The road ahead
 
@@ -47,6 +49,9 @@ date and check an issue. It can send one issue to the practice mail server.
     reads it back. Both guards (localhost only, safe recipients only) run
     before any request. A refused email gives back the server's `message`
     field.
+  - `send_all.py`: sends the whole plan, one by one or with asyncio, at
+    most `--at-once` requests together. Results keep the plan's order. Every
+    guard runs before the first request.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
@@ -60,6 +65,7 @@ date and check an issue. It can send one issue to the practice mail server.
 - Check new signups: `uv run mailroom import <file> [--run-date YYYY-MM-DD]` (prints each accepted name, then every problem with its row and field; saves nothing)
 - Check an issue file: `uv run mailroom check <issue file>` (prints each problem with its line number and exits 1, or prints OK and exits 0)
 - Plan a send without sending: `uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]` (checks the issue first; a failing issue writes no plan)
+- Send the whole plan to the practice server: `uv run mailroom send <issue file> --run-date 2026-12-07 --latency 0.3 [--at-once 5]` (waits the latency before each request; without `--at-once` one by one; prints each email in the plan's order, then the time it took; a refused email is not retried and exits 1)
 - Send one issue to the practice server: `uv run mailroom send-one <issue file> --to delivered@resend.dev` (prints the status code, the id, then the email's status; a 401, a 422 or a 404 prints its own message and exits 1, no server running exits 2)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
@@ -70,7 +76,7 @@ date and check an issue. It can send one issue to the practice mail server.
 ## How I learn
 
 - I am learning programming fundamentals by building this project.
-- I have completed lessons up to **14.7**.
+- I have completed lessons up to **14.8**.
 - Use only what I have learned. If something new is needed, stop, name it,
   and teach me the concept before using it.
 - We use PRIMM-AI+ for each step:
@@ -106,5 +112,6 @@ date and check an issue. It can send one issue to the practice mail server.
 - Sending works only against localhost, and only to `@example.com` or
   `@resend.dev` addresses.
 - Handle each status on purpose. Never retry a 4xx.
+- Send with a limit on how many at once.
 - Never commit passwords, keys or tokens.
 - The `notes/` folder is private. Do not commit it or push it.

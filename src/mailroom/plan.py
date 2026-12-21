@@ -29,12 +29,17 @@ def plan_entry(issue: Issue, subscriber: Subscriber) -> Entry:
     return {"to": subscriber.email, "subject": subject, "text": text}
 
 
-def make_plan(issue: Issue, subscribers: list[Subscriber], run_date: date) -> Plan:
+def make_entries(issue: Issue, subscribers: list[Subscriber]) -> list[Entry]:
+    # one email per subscriber, in the subscribers' order
     entries: list[Entry] = []
     for subscriber in subscribers:
         entries.append(plan_entry(issue, subscriber))
+    return entries
+
+
+def make_plan(issue: Issue, subscribers: list[Subscriber], run_date: date) -> Plan:
     # JSON has no dates, so the run date goes in as text: "2026-12-07"
-    return {"run_date": run_date.isoformat(), "entries": entries}
+    return {"run_date": run_date.isoformat(), "entries": make_entries(issue, subscribers)}
 
 
 def write_plan(plan: Plan) -> None:

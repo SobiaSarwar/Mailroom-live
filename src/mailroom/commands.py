@@ -1,12 +1,16 @@
+import asyncio
 import os
 import sys
+import time
 from datetime import date
+from typing import NoReturn
 
 import httpx
 
 from mailroom.checks import check_issue
 from mailroom.issue import Issue, read_issue
-from mailroom.plan import PLAN_PATH, make_plan, write_plan
+from mailroom.plan import PLAN_PATH, Entry, make_entries, make_plan, write_plan
+from mailroom.send_all import send_plan, send_plan_at_once_with_new_client
 from mailroom.send_date import next_send
 from mailroom.sending import get_email, send_issue
 from mailroom.signups import read_signups
@@ -96,6 +100,7 @@ def show_usage() -> None:
     print("       uv run mailroom check <issue file>")
     print("       uv run mailroom next-send [--run-date YYYY-MM-DD]")
     print("       uv run mailroom send <issue file> --dry-run [--run-date YYYY-MM-DD]")
+    print("       uv run mailroom send <issue file> [--latency 0.3] [--at-once 5] [--run-date YYYY-MM-DD]")
     print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
 
 
@@ -137,8 +142,7 @@ def deliver(client: httpx.Client, url: str, key: str, issue: Issue, to: str) -> 
         print("status:", email.last_event)
     # ConnectError and HTTPStatusError are both kinds of HTTPError, so they come first
     except httpx.ConnectError:  # nothing listens at that address
-        print("The practice server is not running at " + url + ". Start it in its own terminal, then try again.")
-        sys.exit(2)
+        not_running(url)
     except httpx.HTTPStatusError as error:  # the server answered 4xx or 5xx to the GET
         if error.response.status_code == 404:
             print("The server does not know an email with id " + email_id + ".")
@@ -151,6 +155,73 @@ def deliver(client: httpx.Client, url: str, key: str, issue: Issue, to: str) -> 
     except ValueError as error:  # a guard said no
         print(error)
         sys.exit(2)
+
+
+def not_running(url: str) -> NoReturn:
+    # NoReturn tells pyright this function always ends the program
+    print("The practice server is not running at " + url + ". Start it in its own terminal, then try again.")
+    sys.exit(2)
+
+
+def get_latency() -> float:
+    # seconds to wait before each request; 0 when --latency is not typed
+    if "--latency" not in sys.argv:
+        return 0
+    given = option("--latency")
+    try:
+        if given is not None and float(given) >= 0:
+            return float(given)
+    except ValueError:  # not a number
+        pass
+    print("--latency needs a number of seconds, like 0.3.")
+    sys.exit(2)
+
+
+def get_at_once() -> int | None:
+    # how many requests may run together; None means one by one
+    if "--at-once" not in sys.argv:
+        return None
+    given = option("--at-once")
+    try:
+        if given is not None and int(given) >= 1:
+            return int(given)
+    except ValueError:  # not a whole number
+        pass
+    print("--at-once needs a whole number of 1 or more, like 5.")
+    sys.exit(2)
+
+
+def send_whole_plan(entries: list[Entry], latency: float, at_once: int | None) -> None:
+    # the address and the key come from the environment, never from the code
+    url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
+    key = os.environ.get("RESEND_API_KEY", "re_practice")
+    start = time.perf_counter()
+    try:
+        if at_once is None:
+            with httpx.Client() as client:
+                results = send_plan(client, url, key, entries, latency)
+        else:
+            results = asyncio.run(send_plan_at_once_with_new_client(url, key, entries, latency, at_once))
+    except httpx.ConnectError:  # nothing listens at that address
+        not_running(url)
+    except httpx.HTTPError:  # any other trouble reaching the server, such as a timeout
+        print("Cannot get an answer from the mail server at " + url + ".")
+        sys.exit(2)
+    except ValueError as error:  # a guard said no, before any request
+        print(error)
+        sys.exit(2)
+    seconds = time.perf_counter() - start
+
+    refused = 0
+    for result in results:  # in the plan's order, however they finished
+        if result.id is None:  # refused, and never retried
+            print(result.to + ":", result.status_code, result.message)
+            refused = refused + 1
+        else:
+            print(result.to + ":", result.status_code, result.id)
+    print("sent", len(results), "emails in", round(seconds, 1), "seconds")
+    if refused > 0:
+        sys.exit(1)
 
 
 def run_command(words: list[str], strict: bool) -> None:
@@ -190,21 +261,23 @@ def run_command(words: list[str], strict: bool) -> None:
                 print("accepted", subscriber.first_name)
         show_problems(result.problems)
     elif len(words) > 2 and words[1] == "send":
-        if "--dry-run" not in words:
-            print("send cannot send yet; add --dry-run to write the plan only.")
-            sys.exit(2)
+        latency = get_latency()  # badly typed options stop before anything else
+        at_once = get_at_once()
         run_date = get_run_date()
         issue = read_issue(words[2])
         problems = check_issue(issue)
-        if len(problems) > 0:  # a failing issue writes no plan
+        if len(problems) > 0:  # a failing issue writes no plan and sends nothing
             for problem in problems:
                 print(problem)
             sys.exit(1)
         result = load_subscribers("data/subscribers.csv", strict)
         show_problems(result.problems)  # bad rows stop here, before any plan
-        plan = make_plan(issue, result.subscribers, run_date)
-        write_plan(plan)
-        print("wrote", PLAN_PATH + ":", len(result.subscribers), "entries")
+        if "--dry-run" in words:
+            plan = make_plan(issue, result.subscribers, run_date)
+            write_plan(plan)
+            print("wrote", PLAN_PATH + ":", len(result.subscribers), "entries")
+        else:
+            send_whole_plan(make_entries(issue, result.subscribers), latency, at_once)
     elif len(words) == 2 and words[1] == "send-one":  # no file was typed
         print("send-one needs an issue file, like issues/issue-01.md.")
         sys.exit(2)

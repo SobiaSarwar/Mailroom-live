@@ -60,23 +60,30 @@ def auth_header(key: str) -> dict[str, str]:
     return {"Authorization": "Bearer " + key}
 
 
-def send_issue(client: httpx.Client, url: str, key: str, issue: Issue, to: str) -> SendReply:
-    # both guards run before any request leaves the computer
+def check_guards(url: str, to: str) -> None:
+    # both guards; call before any request leaves the computer
     if not is_localhost(url):
         raise ValueError("Sending works only against localhost, not " + url + ".")
     if not is_allowed_recipient(to):
         raise ValueError("Mailroom sends only to @example.com or @resend.dev, not " + to + ".")
 
+
+def reply_from(response: httpx.Response) -> SendReply:
+    # the server's answer to a POST, checked before any code uses it
+    if response.is_success:  # a 2xx status code
+        sent = SentEmail.model_validate(response.json())
+        return SendReply(response.status_code, sent.id, "")
+    return SendReply(response.status_code, None, server_message(response))
+
+
+def send_issue(client: httpx.Client, url: str, key: str, issue: Issue, to: str) -> SendReply:
+    check_guards(url, to)
     subject = ""
     if issue.subject is not None:  # a checked issue always has one
         subject = issue.subject
     email = {"from": FROM_ADDRESS, "to": to, "subject": subject, "text": fill_text(issue, ONE_OFF_NAME)}
     response = client.post(url + "/emails", json=email, headers=auth_header(key))
-
-    if response.is_success:  # a 2xx status code
-        sent = SentEmail.model_validate(response.json())
-        return SendReply(response.status_code, sent.id, "")
-    return SendReply(response.status_code, None, server_message(response))
+    return reply_from(response)
 
 
 def get_email(client: httpx.Client, url: str, key: str, email_id: str) -> EmailStatus:
