@@ -7,7 +7,10 @@ from typing import NoReturn
 
 import httpx
 
+from pydantic import ValidationError
+
 from mailroom.checks import check_issue
+from mailroom.guard import ToolCall, blocked_reasons
 from mailroom.issue import Issue, read_issue
 from mailroom.plan import PLAN_PATH, Entry, make_entries, make_plan, write_plan
 from mailroom.report import SENT_PATH, count_by_group, failures, read_sent, write_sent
@@ -104,6 +107,7 @@ def show_usage() -> None:
     print("       uv run mailroom send <issue file> [--latency 0.3] [--at-once 5] [--run-date YYYY-MM-DD]")
     print("       uv run mailroom send-one <issue file> --to delivered@resend.dev")
     print("       uv run mailroom report [sent file]")
+    print("       uv run mailroom guard < tool-call.json")
 
 
 def send_one(path: str) -> None:
@@ -247,6 +251,22 @@ def show_report(path: str) -> None:
     sys.exit(1)
 
 
+def guard() -> NoReturn:
+    # a Claude Code hook: the tool call comes in as JSON on standard input
+    # exit 2 blocks the tool, and what goes to standard error tells Claude why
+    try:
+        call = ToolCall.model_validate_json(sys.stdin.read())
+        reasons = blocked_reasons(call)
+    except ValidationError:  # not JSON, or not the shape we expect: block to be safe
+        print("Mailroom guard could not read the tool call, so it is blocked.", file=sys.stderr)
+        sys.exit(2)
+    if len(reasons) > 0:
+        for reason in reasons:
+            print(reason, file=sys.stderr)
+        sys.exit(2)
+    sys.exit(0)
+
+
 def run_command(words: list[str], strict: bool) -> None:
     # words holds what was typed: program, command, path
     if len(words) > 1 and words[1] == "subscribers" and "--since-days" in words:
@@ -272,6 +292,8 @@ def run_command(words: list[str], strict: bool) -> None:
         if not strict or len(result.problems) == 0:
             show_subscribers(result.subscribers)
         show_problems(result.problems)
+    elif len(words) > 1 and words[1] == "guard":
+        guard()
     elif len(words) > 1 and words[1] == "next-send":
         print("next send:", next_send(get_run_date()))
     elif len(words) == 2 and words[1] == "import":  # no file was typed

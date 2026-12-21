@@ -58,6 +58,10 @@ failures.
   - `report.py`: writes `outbox/sent.json` after a send (each email's id,
     recipient and status), reads it back through the `SentRecord` model,
     counts what each group got and lists the failures.
+  - `guard.py`: checks a Claude Code hook's tool call. For `send-email` and
+    `send-batch-emails` (also with a server prefix, like
+    `mcp__resend__send-email`) every to, cc and bcc address must pass the
+    recipient rule from `sending.py`.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
@@ -76,6 +80,7 @@ failures.
 - Send the whole plan to the practice server: `uv run mailroom send <issue file> --run-date 2026-12-07 --latency 0.3 [--at-once 5]` (waits the latency before each request; without `--at-once` one by one; prints each email in the plan's order, then the time it took; a refused email is not retried and exits 1)
 - Send one issue to the practice server: `uv run mailroom send-one <issue file> --to delivered@resend.dev` (prints the status code, the id, then the email's status; a 401, a 422 or a 404 prints its own message and exits 1, no server running exits 2)
 - Report on the last send: `uv run mailroom report [sent file]` (reads `outbox/sent.json` by default; prints how many emails each group got, then `failures: none` and exits 0, or each failure with its address and status and exits 1)
+- Guard a tool call (for a Claude Code hook): `uv run mailroom guard` (reads the call as JSON from standard input; a send to a bad address, or a call it cannot read, prints why to standard error and exits 2; anything else exits 0)
 - Add `--strict` to `subscribers` or `import` to stop at the first problem.
 - Exit codes: 0 all good, 1 problems found, 2 stopped by a mistake (no file, wrong columns, a badly typed option).
 - Run the tests: `uv run pytest`
