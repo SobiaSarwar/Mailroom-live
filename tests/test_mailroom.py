@@ -137,6 +137,47 @@ def test_a_preview_of_90_characters_has_no_problems() -> None:
     assert check_issue(Issue(text)) == []
 
 
+def test_a_preview_that_is_the_subject_is_one_problem() -> None:
+    text = GOOD_ISSUE.replace("Preview: Hello", "Preview: The Steep Club opens Monday")
+    assert check_issue(Issue(text)) == ["line 2: preview repeats the subject"]
+
+
+def test_a_preview_that_is_the_subject_in_other_capitals_is_one_problem() -> None:
+    text = GOOD_ISSUE.replace("Preview: Hello", "Preview: the steep club opens monday")
+    assert check_issue(Issue(text)) == ["line 2: preview repeats the subject"]
+
+
+def test_a_preview_that_starts_with_the_subject_and_adds_more_has_no_problems() -> None:
+    preview = "Preview: The Steep Club opens Monday. Your first box is free."
+    text = GOOD_ISSUE.replace("Preview: Hello", preview)
+    assert check_issue(Issue(text)) == []
+
+
+def test_a_preview_with_the_subject_in_the_middle_has_no_problems() -> None:
+    preview = "Preview: Big news: The Steep Club opens Monday!"
+    text = GOOD_ISSUE.replace("Preview: Hello", preview)
+    assert check_issue(Issue(text)) == []
+
+
+def test_a_preview_that_shares_a_few_words_with_the_subject_has_no_problems() -> None:
+    preview = "Preview: The Steep Club has a new tea box"
+    text = GOOD_ISSUE.replace("Preview: Hello", preview)
+    assert check_issue(Issue(text)) == []
+
+
+def test_an_empty_subject_and_an_empty_preview_is_only_the_subject_problem() -> None:
+    # "" matches "", but the subject rule already reports it
+    text = GOOD_ISSUE.replace("Subject: The Steep Club opens Monday", "Subject:")
+    text = text.replace("Preview: Hello", "Preview:")
+    assert check_issue(Issue(text)) == ["line 1: subject empty"]
+
+
+def test_no_subject_line_is_only_the_subject_problem() -> None:
+    text = GOOD_ISSUE.replace("Subject: The Steep Club opens Monday", "Title: The Steep Club opens Monday")
+    text = text.replace("Preview: Hello", "Preview: The Steep Club opens Monday")
+    assert check_issue(Issue(text)) == ["line 1: subject missing"]
+
+
 def test_no_first_name_in_the_body_is_one_problem() -> None:
     text = GOOD_ISSUE.replace("Hi {{first_name}},", "Hi there,")
     assert check_issue(Issue(text)) == ["line 1: no {{first_name}} greeting"]
