@@ -61,6 +61,8 @@ failures.
   - `commands.py`: the command line.
 - `tests/`: the checks, now written as pytest tests: one test per behavior,
   named for the behavior it checks.
+- `.github/pull_request_template.md`: the headings every pull request
+  starts with: What changed, Why, Evidence, Risk.
 - `AGENTS.md`: this file. `CLAUDE.md` only imports it.
 
 ## Commands
@@ -105,6 +107,9 @@ failures.
 - Never read today's date inside the logic. Pass the run date in. Only the
   command line (`commands.py`) may read today's date.
 - Subject and preview length count what Python's `len()` counts.
+- The preview must not repeat the subject: the same text, capitals aside, is
+  a problem (`line 2: preview repeats the subject`). Starting with the
+  subject, or sharing some words, is fine.
 - One module per job. Only the commands module prints.
 - Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.
 - Data from outside goes through the model before any code uses it.
@@ -129,3 +134,7 @@ failures.
 - The `notes/` folder is private. Do not commit it or push it.
 - Every change goes on a branch and arrives as a pull request. Nothing is
   committed straight to main, and nothing is merged until I say so.
+- A pull request shows its evidence: the real output of `uv run pytest`,
+  `uv run pyright` and `uv run mailroom check`, pasted, with the commit it
+  ran on. "Tests pass" is a claim, not evidence. Its Risk section says what
+  was not checked.
