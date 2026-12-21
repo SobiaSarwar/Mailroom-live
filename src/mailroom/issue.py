@@ -1,3 +1,6 @@
+import os
+
+
 def links_in(line: str) -> list[str]:
     # the address of every [text](http://...) or [text](https://...) in the line
     links: list[str] = []
@@ -8,7 +11,8 @@ def links_in(line: str) -> list[str]:
 
 
 class Issue:
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, name: str = "") -> None:
+        self.name: str = name  # the file name without .md, like "issue-01"; part of each email's key
         self.lines: list[str] = text.splitlines()  # the checks need line numbers
 
         # None means the header line is missing; "" means it is there but empty
@@ -29,10 +33,11 @@ class Issue:
     def personalize(self, first_name: str) -> "Issue":
         # a new Issue for one reader; this one keeps its {{first_name}}
         text = "\n".join(self.lines)
-        return Issue(text.replace("{{first_name}}", first_name))
+        return Issue(text.replace("{{first_name}}", first_name), self.name)
 
 
 def read_issue(path: str) -> Issue:
     with open(path, encoding="utf-8") as file:
         contents: str = file.read()
-    return Issue(contents)
+    name = os.path.basename(path).removesuffix(".md")  # "issues/issue-01.md" becomes "issue-01"
+    return Issue(contents, name)
